@@ -3,7 +3,9 @@
 window.riVertex = `
 precision highp float;
 attribute vec4 a,b;
-uniform vec2 res, pointer, tilt;
+uniform vec2 res, tilt;
+uniform vec4 pointer,wake;
+uniform float drift;
 uniform vec4 box, hand[5];
 uniform float p,t,age,dpr,mobile,mode,amount;
 varying vec4 tint;
@@ -20,32 +22,48 @@ void place(vec2 pos,float diameter,float alpha,vec3 color){
 
 void printMaster(){
   float v=a.y/1350.,dy=2.*v-1.,x=(a.x-540.)/mix(615.,515.,mobile);
-  float zoom=smoothstep(.04,.5,p);
-  float turn=smoothstep(.50,.79,p);
+  float zoom=smoothstep(.035,.485,p);
+  float turn=smoothstep(.45,.905,p);
   vec2 center=vec2(res.x*.5,res.y*.5+25.);
   vec2 pos;
   float opacity=b.w,size;
   glyph=b.z;
   if(b.x<.5){
     pos=vec2(box.x+x*(res.x-box.x),(v*1.05-.025)*res.y);
-    pos.y+=(box.y-.5*res.y)*(1.-abs(dy));
-    pos.x+=box.z*mix(.36,.43,mobile)*(1.-x*.62)+mobile*res.x*.58*smoothstep(.1,.53,-dy);
+    pos.y+=(box.y-.5*res.y)*(1.-abs(dy))*(1.-smoothstep(.26,.41,p));
+    float veil=mobile*(1.-smoothstep(.25,.36,p));
+    pos.x+=box.z*mix(.36,.43,mobile)*(1.-x*.62)+veil*res.x*.58*smoothstep(.1,.53,-dy);
     float flow=(.07+.9*smoothstep(.06,.46,length(vec2(x,dy))))*(1.-smoothstep(.72,1.,x));
-    pos+=flow*8.*vec2(sin(pos.y*.019+t*.67)+sin(pos.x*.034-pos.y*.01-t),cos(pos.x*.022+t*.6)+sin(pos.y*.024+t*.79));
-    vec2 delta=pos-pointer;
-    pos+=delta*(.46*exp(-dot(delta,delta)/6200.));
+    float slow=t*.44;
+    pos+=flow*6.*vec2(sin(pos.y*.019+slow*.67)+sin(pos.x*.034-pos.y*.01-slow),cos(pos.x*.022+slow*.6)+sin(pos.y*.024+slow*.79));
     float edge=box.x+box.z*(.405+.14*smoothstep(.04,.31,-dy));
     opacity*=mix(smoothstep(edge-box.z*.06,edge+box.z*.24,pos.x),1.,smoothstep(.32,.54,abs(dy)));
-    opacity*=1.-mobile*.96*smoothstep(.32,.54,-dy);
+    opacity*=1.-veil*.96*smoothstep(.32,.54,-dy);
     // Transport the original ink fringe in sync with the boundary of the paper.
     float ripple=sin(turn*pi);
-    pos.x+=res.x*(.42*smoothstep(.08,.39,p)-1.51*turn);
-    pos.x+=ripple*(.12*res.x*(1.-v)+.038*res.x*sin(9.*v+t*.45));
-    pos.y+=ripple*12.*sin(v*18.+t);
+    pos.x+=res.x*drift;
+    pos.x+=ripple*(.074*res.x*(1.-v)+.026*res.x*sin(9.*v+slow*.45));
+    pos.y+=ripple*9.*sin(v*18.+slow);
     opacity=mix(opacity,b.w,ripple);
 
+    // A stroke separates the type on either side of the cursor path. Keep the
+    // plume rooted at the backrest. No magnification or change of glyph size.
+    if(pointer.z>.002){
+      vec2 along=wake.zw,normal=vec2(-along.y,along.x);
+      float reach=min(89.,length(wake.xy-pointer.xy));
+      vec2 d=pos-wake.xy;
+      float u=dot(d,along);
+      float h=dot(d,normal);
+      float radius=clamp(.06*res.x,48.,96.);
+      float fork=h+sin(.052*u+slow)*5.+(b.y-.5)*20.+sin(67.*b.y+slow)*7.;
+      float distanceToStroke=length(vec2(u-clamp(u,-reach,0.),fork));
+      float softness=1.-smoothstep(.0,radius*(.73+.49*b.y),distanceToStroke);
+      float root=smoothstep(.015,.23,length(vec2(x-.06,dy)));
+      float pull=pointer.z*softness*root*(1.-smoothstep(.37,.58,p));
+      pos+=pull*radius*(normal*sign(fork)*(.07+.34*b.y)+along*(.035+.22*pointer.w));
+    }
     size=clamp((res.y+res.x)*.00155,2.4,6.)*(.87+.75*b.w);
-    opacity*=1.-smoothstep(.73,.80,p);
+    opacity*=1.-smoothstep(.855,.92,p);
   }else{
     // Track the volute of the armrest. Opening geometry and the close-up
     // use exactly the same glyph index and position in the print matrix.
@@ -53,9 +71,12 @@ void printMaster(){
     float target=mix(clamp(res.x/120.,8.5,15.),clamp(res.x/48.,7.,12.),mobile);
     float mag=unit*pow(target/unit,zoom);
     vec2 focus=mix(vec2(524.,674.25),vec2(mix(522.,494.,mobile),699.),zoom);
-    pos=mix(box.xy,center,zoom)+(a.xy-focus)*mag;
-    size=mix(max(2.2,unit*1.94),mag*1.49,zoom);
-    opacity*=1.-smoothstep(.58,.8,p);
+    // Give the title room during the first half of the zoom.
+    float settle=smoothstep(.225,.485,p);
+    vec2 offset=mix(vec2(.095*res.x,0.),vec2(0.,.115*res.y),mobile);
+    pos=mix(box.xy+offset*smoothstep(.05,.29,p),center,settle)+(a.xy-focus)*mag;
+    size=max(2.2,mag*mix(1.94,1.49,zoom));
+    opacity*=1.-smoothstep(.59,.87,p);
     pos.x-=turn*res.x*.18;
     pos.y+=turn*.07*res.y*sin(.021*a.x);
   }
@@ -214,17 +235,31 @@ void main(){
     }
     yaw*=.33;pitch*=.4;
   }else if(mode<3.5){
-    float spray=mod(age,4.7);
-    float press=.022*smoothstep(.32,.6,spray)*(1.-smoothstep(.78,1.22,spray));
+    // Depress only the sword. The stem telescopes inside the stationary collar.
+    float spray=mod(age,3.8);
+    float press=.016*smoothstep(.55,.69,spray)*(1.-smoothstep(.88,1.20,spray));
+    yaw*=.28;pitch*=.24;
     if(id==1.){
-      float u=(spray-.53-a.x*.54)/1.83;
-      float life=clamp(u,0.,1.);
-      float range=(1.-pow(1.-life,2.))*(.28+.28*b.z);
-      q=vec3(.01-range,-.254+press+range*(a.y*.54-.14)-.06*life*life,.033+a.z*range*.72);
-      q.y+=.035*life*sin(14.*a.y+2.*life+17.*q.x);
-      size*=.6+.7*b.w;alpha*=smoothstep(0.,.04,u)*(1.-smoothstep(.22,1.,u));
+      // A brief emission followed by drag, billowing vapour and settling droplets.
+      // Each particle retains the height of the nozzle at its own time of release.
+      float birth=.61+a.x*.235;
+      float dt=max(0.,spray-birth);
+      float fall=b.w*b.w*b.w;
+      float spread=1.-exp(-dt*2.);
+      float travel=(.20+.145*b.z)*(1.-exp(-dt*(4.4-1.6*fall)));
+      float roll=dt*3.+a.z*4.+b.z*5.;
+      float y=-.269+.016*smoothstep(.55,.69,birth);
+      q=vec3(.105+travel,y+travel*(-.15+.34*a.y),.01+a.z*travel*.42);
+      q.xy+=spread*vec2(.019*sin(roll)+.014*dt,.035*cos(roll*1.3)+.052*a.y);
+      q.y+=dt*dt*(.041*fall-.015);
+      float life=dt/(1.25+.8*b.y);
+      size*=.45+.49*fall+.44*spread;
+      alpha*=smoothstep(0.,.018,dt)*(1.-smoothstep(.09,1.,life))*(.92-.53*spread);
+      color=mix(vec3(.99,.94,1.),color,smoothstep(.0,.13,dt));
+    }else if(id==2.){
+      q.y+=press;
+      alpha*=1.-smoothstep(-.183,-.176,q.y);
     }else{
-      if(q.y<-.18)q.y+=press;
       if(color.b>color.g+.06 && q.x>-.11 && q.x<.16 && q.y>-.06 && q.y<.3)
         q.y+=.004*sin(t*1.7+q.x*22.+q.y*8.);
       color+=.26*pulse(28.*(q.x+.34*q.y+.55*cos(t*.81)));
@@ -239,13 +274,12 @@ void main(){
       q=vec3(x,y+(a.y-.5)*(.022+.133*peak),.22*sqrt(1.-pow(abs(x/.355),2.))-.061);
       alpha*=peak*(.3+.7*a.z);
       color=mix(vec3(1.,.10,.0),vec3(1.,.95,.7),pulse((a.y-.5)*8.));
-    }else color+=vec3(1.,.41,.11)*.36*pulse((q.x+.25-.4*scan)*31.)*pulse(q.y*8.);
-    q*=1.+.077*pow(scan,3.);
-    yaw*=1.28;
+    }
+    yaw=0.;pitch=0.;
   }else{sky(q,color,alpha,size);yaw=0.;pitch=0.;}
   q.xz=rot(yaw)*q.xz;q.yz=rot(pitch)*q.yz;
   q.xy/=1.-q.z*.31;
-  float arrive=smoothstep(.565,.86,p),leave=smoothstep(1.17,1.68,p);
+  float arrive=smoothstep(.64,.94,p),leave=smoothstep(1.17,1.68,p);
   float unfold=arrive*(1.-leave)*amount;
   float reveal=smoothstep(.0,.62,unfold-.37*(.49-q.y));
   q.x+=.17*(1.-reveal)*sin(q.y*3.+1.8);

@@ -201,7 +201,8 @@ section .art{pointer-events:auto}
  .art{top:calc(47% + 26px);width:min(46vw,68svh)}
 }
 @media(max-aspect-ratio:1/1){
- #carta{background:linear-gradient(156deg,white 59%,transparent 68%),linear-gradient(to right,white 72%,black 90%)}
+ #carta{background:linear-gradient(to right,white 72%,black 90%)}
+ #carta::after{content:'';position:absolute;inset:0;background:linear-gradient(156deg,white 59%,transparent 68%);opacity:var(--veil,1)}
  .art{top:calc(16svh + 36px);width:min(24svh,64vw)}
  .projects{top:39.5svh}
  .art span{top:100%}
