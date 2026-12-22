@@ -112,33 +112,18 @@ window.riClouds = function(){
     }
   });
   builders.push(()=>{
-    // Fanteria 01. Shell, glass, optical sensors, vents and a separate sweep.
-    function visor(g){
-      g.lineJoin='round';
-      const line=(d,fill,stroke='#ccc',w=.7)=>{
-        const p=new Path2D(d);
-        if(fill){g.fillStyle=fill;g.fill(p)}
-        if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke(p)}
-      };
-      const metal=g.createLinearGradient(-63,-50,60,21);
-      ['#444c5b','#c4d2e0','#393f4e','#191e29','#788697','#343c46'].forEach((c,i)=>metal.addColorStop(i/5,c));
-      line('M-65 -15Q-62 -84 -8 -88Q54 -93 65 -29Q76 18 42 46L-1 84Q-30 94 -48 80L-60 44Z',metal,'#fff',1.35);
-      line('M-44 -71L-37 -56L-16 -57L8 -69L17 -82M8 -69L26 -57L17 -25M26 -57L45 -65M29 -22Q51 -59 63 -23',null,'#05080b',1.9);
-      line('M-62 -22L-43 -17L-24 -17L-15 -24L15 -27Q37 -27 40 -17L37 5L0 25L-17 32L-32 24H-46L-55 29L-61 20Z','#060710','#c1ccda',2);
-      line('M-59 -18L-54 -17L-52 20L-56 22ZM27 -23L35 -20L31 7L22 11Z','#636372',null);
-      line('M-57 32L-45 27L-34 27L-18 36L-7 32L-22 72L-45 68Z','#232936','#858997');
-      line('M-43 70L-19 76L7 56L24 25L39 16L25 49L-8 77L-26 83L-38 78L-45 79Z','#151923','#a3acb7');
-      for(let j=0;j<5;j++)line('M'+(3+j*2)+' '+(54-j*5)+'l13 -9',null,'#acb7be',1.25);
-      for(const [x,y,r] of [[53,-3,15],[53,-3,11],[53,-3,5],[-40,-32,4],[-28,-40,4],[-17,-33,4]]){
-        g.beginPath();g.ellipse(x,y,r,x>0?1.82*r:r,0,0,tau);
-        g.fillStyle=x>0?metal:'#02040a';g.fill();g.strokeStyle='#bacad9';g.lineWidth=.85;g.stroke();
-        g.fillStyle='white';g.fillRect(x-2,y-2,1.8,1.8)
+    // Fanteria 01. One continuous filament, with its softer red scatter drawn first.
+    // Stable offsets keep individual characters attached to the same part of the curve.
+    for(const layer of [1,0]){
+      part=layer;
+      const n=layer?12500:3800;
+      for(let j=0;j<n;j++){
+        const u=2*j/(n-1)-1;
+        const radius=layer?.035*rand()**2:.0025*rand();
+        const phi=tau*rand();
+        put(u,radius*Math.cos(phi),radius*Math.sin(phi),layer?0xf00014:0xff2232,rand());
       }
-      line('M-52 -2 Q-15 5 26 -6',null,'#ff4014',1.5)
     }
-    stencil(visor,0,42000,(x,y)=>.22*Math.sqrt(Math.max(0,1-(x/.355)**2-(y/.46)**2))-.065);
-    part=1;
-    for(let i=0;i<4400;i++)put(rand(),rand(),rand(),0xff6a2a);
   });
   builders.push(()=>{
     // Star coordinates are invariant across transformations. Their orbits change.
@@ -149,14 +134,16 @@ window.riClouds = function(){
   builders.push(()=>{
     // The R and sword are cut from a regular field of type.
     const mark=new Path2D(riMark);
+    const sword=new Path2D(riMark.slice(riMark.indexOf("M152")));
     ctx.resetTransform();
     const n=155;
     part=0;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
       const x=(i+.5)/n,y=(j+.5)/n;
       const letter=ctx.isPointInPath(mark,256*x,256*y,'evenodd');
-      put(x-.5,y-.5,letter?.022:0,letter?0:0xffffff,i,j);
+      put(x-.5,y-.5,letter?.022:0,letter?0:0xffffff,ctx.isPointInPath(sword,256*x,256*y,'evenodd')?1:0,j);
     }
   });
+  builders.push(()=>riVinyl(put,rand));
   return {getCloud,glyphs,count:builders.length};
 };

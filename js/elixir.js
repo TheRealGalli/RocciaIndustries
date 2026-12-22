@@ -104,7 +104,7 @@ window.riElixir = (ctx,part) => {
     for(const r of [78,54,49,35])oval(447,386,r,r*.20,r===35?black:null,'#eee',2.5);
 
   }else{
-    // Sword hilt, offset nozzle and spiral grip.
+    // Sword hilt, central nozzle and spiral grip.
     ctx.translate(320,90);
     paint('M97 225H157V294Q128 299 97 294Z',silver(97,157),'#ccc');
     paint('M102 240L126 245 126 282Q125 255 102 249Z','#121214');
@@ -118,9 +118,13 @@ window.riElixir = (ctx,part) => {
     paint('M90 41Q127 46 165 41V54Q129 59 90 54Z',silver(90,165),'#eee');
     paint('M22 204Q61 212 99 202L153 200Q189 201 222 192Q234 191 230 222Q195 211 157 226L136 238Q105 223 73 227L25 236Q15 234 22 204Z',down(199,235,'#efeff6','#716f7c','#2d2b37','#656473'),'#eee',4);
     line('M32 208L30 234 M159 206Q193 205 220 197',4);
-    // Side outlet at (552, 297) in the original bottle coordinate system.
-    oval(227,207,6,13,'#23202e','#ddd',2);
-    oval(231,207,3,6,black,'#ddaaff',2);
+    const {x,y}=riElixir.nozzle;
+    ctx.translate(x-320,y-90);
+    oval(0,0,13,14,'#252231','#f2eaff',2.8);
+    oval(0,0,7,8,black,'#ccaaff',2);
+    oval(1,0,2.7,3.2,'#b986ff');
   }
   ctx.restore();
 };
+// Source pixels in Roccia Elixir's 895 × 1120 bottle, shared with the spray shader.
+window.riElixir.nozzle = {x:456, y:310};
