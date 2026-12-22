@@ -8,7 +8,9 @@
   const intro=$('.intro'), list=$('.projects'), statement=$('.statement');
   const vinyl=$('#vinile'),disc=$('.discLink'),record=$('.record'),guides=$('.construction');
   const controls=$('.switcher'),tracks=[...document.querySelectorAll('.tracks a')];
-  let band=9;
+  const tour=$('.tour'),advance=$('#progetti .next');
+  const stops=items.length-1;
+  let band=9,stride=0,exitY=0,endY=0;
   const prompts=[...document.querySelectorAll('.next,footer')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-aspect-ratio:1/1)');
@@ -43,16 +45,33 @@
     row.prepend(button);
     a.setAttribute('aria-label','Apri '+name+' · '+row.dataset.caption);
     a.innerHTML=arrow;
-    row.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse' && active===2)select(i)});
-    row.addEventListener('focusin',()=>select(i));
-    button.onclick=()=>select(i);
+    // A row passing under a stationary cursor must never change the turntable.
+    button.onclick=()=>seek(i);
     button.onkeydown=e=>{
       if(!['ArrowDown','ArrowUp'].includes(e.key))return;
       e.preventDefault();
-      items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].firstElementChild.focus();
+      const dest=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+      items[dest].firstElementChild.focus({preventScroll:true});
+      seek(dest);
     };
   });
-  const step=dir=>select((selected+dir+items.length)%items.length);
+  // Explicit choices seek the same scroll track, so the next wheel/touch
+  // gesture continues from the chosen project in either direction.
+  function seek(index){
+    if(stride){
+      scrollTo({top:screen[2]+index*stride,behavior:'instant'});
+      progress=target=2+index;
+      update(progress);
+    }else select(index);
+  }
+  const step=dir=>seek((selected+dir+items.length)%items.length);
+  for(const link of [advance,count]){
+    link.addEventListener('click',event=>{
+      if(active!==2 || !stride || selected===stops)return;
+      event.preventDefault();
+      step(1);
+    });
+  }
   controls.firstElementChild.onclick=()=>step(-1);
   controls.lastElementChild.onclick=()=>step(1);
   let start,swiped=false;
@@ -81,30 +100,47 @@
     scale=Math.min(devicePixelRatio||1,2.25,Math.sqrt(5100000/Math.max(1,height*width)));
     if(canvas.width!==Math.round(width*scale))canvas.width=Math.round(width*scale);
     if(canvas.height!==Math.round(height*scale))canvas.height=Math.round(height*scale);
-    screen=sections.map(el=>el.offsetTop);
-    pinned=!!scene && !canvas.hidden && !reduce.matches && sections.every(el=>el.offsetHeight<=innerHeight+1);
+    const fits=sections.every(el=>el.offsetHeight<=innerHeight+1);
+    const wasPinned=pinned;
+    pinned=!!scene && !canvas.hidden && !reduce.matches && fits;
+    tour.style.setProperty('--steps',fits?stops:0);
     document.body.classList.toggle('pinned',pinned);
     document.body.classList.toggle('ink',pinned);
+    // The sticky section moves with the viewport. Its wrapper never moves.
+    screen=sections.map((el,i)=>(i===2?tour:el).offsetTop);
+    exitY=screen[3]-sections[2].offsetHeight;
+    stride=stops?(exitY-screen[2])/stops:0;
+    endY=Math.min(screen[3],document.documentElement.scrollHeight-innerHeight);
     boxes=[chair,art,signature,vinyl].map(el=>{
       const r=el.getBoundingClientRect();
       return [r.left+r.width/2,r.top+r.height/2,r.width,r.height];
     });
     active=painted=-1;
     onScroll();
-    progress=target;
+    if(!wasPinned || !pinned)progress=target;
     update(progress);
   }
   function onScroll(){
-    let pos=0;
-    for(let i=1;i<screen.length;i++)pos+=clamp((scrollY-screen[i-1])/(screen[i]-screen[i-1]));
-    // Hold each finished composition long enough to let the user explore it.
-    target=pinned ? clamp((pos-.015)/.965)+clamp((pos-1.10)/.82)+clamp((pos-2.11)/.86) : pos;
+    const y=scrollY;
+    const introPos=clamp(y/screen[1]);
+    const discPos=clamp((y-screen[1])/(screen[2]-screen[1]));
+    const projectPos=stride ? clamp((y-screen[2])/(exitY-screen[2]))*stops : 0;
+    const closing=clamp((y-exitY)/Math.max(1,endY-exitY));
+    target=pinned ? clamp((introPos-.015)/.965)+clamp((discPos-.10)/.82)
+      +projectPos+clamp((closing-.11)/.86) : introPos+discPos+projectPos+closing;
     invalidate();
   }
   let spin=0;
-  function update(p){
-    if(p===painted)return;
+  // Hold chapter 03 while the scroll position advances through the seven works.
+  function chapter(position){
+    return Math.min(2,position)+Math.max(0,position-2-(stride?stops:0));
+  }
+  function update(position){
+    const p=chapter(position);
+    const index=stride?Math.round(clamp((position-2)/stops)*stops):selected;
+    if(p===painted && index===selected)return;
     painted=p;
+    select(index);
     const i=Math.round(p),next=(i+1)%sections.length;
     if(active!==i){
       active=i;
@@ -116,7 +152,15 @@
       count.classList.toggle('middle',i===2 || i===1);
       sections.forEach((section,j)=>section.inert=pinned && j!==i);
     }
-    if(pinned && p<1.38 && selected!==0)select(0);
+    if(i===2){
+      const more=stride && selected<stops;
+      const label=more?items[selected+1].firstElementChild.textContent:'Visione';
+      if(advance.lastChild.nodeValue!==label)advance.lastChild.nodeValue=label;
+      const dest=more?'#progetti':'#visione';
+      if(advance.getAttribute('href')!==dest)advance.setAttribute('href',dest);
+      if(count.getAttribute('href')!==dest)count.setAttribute('href',dest);
+      if(count.getAttribute('aria-label')!=='Vai a '+label)count.setAttribute('aria-label','Vai a '+label);
+    }
     count.style.setProperty('--read',(p+1)/sections.length);
     const fade=(el,v)=>{
       el.style.opacity=pinned?v:'';
@@ -147,14 +191,16 @@
     const dt=Math.max(.001,Math.min(.085,(ms-then)/1000));
     clock+=dt;then=ms;
     const gap=target-progress;
-    const maxStep=dt*(Math.abs(gap)>1.05?3.6:1.16);
+    // A long fling still crosses every stop. No wheel or touch event is blocked.
+    const maxStep=dt*(progress>=2 && progress<=2+stops?1.65:1.16);
     progress=(!pinned||Math.abs(gap)<.0004)?target:
       progress+Math.sign(gap)*Math.min(maxStep,Math.abs(gap)*(1-Math.exp(-dt*14)));
-    spin+=dt*2.35*ease((progress-1.66)/.28);
+    const p=chapter(progress);
+    spin+=dt*2.35*ease((p-1.66)/.28);
     if(spin>Math.PI)spin-=2*Math.PI;
     update(progress);
     if(!scene)return;
-    scene(pinned?progress:1,pinned?clock:0,pinned?ease((clock-change)/.54):1);
+    scene(pinned?p:1,pinned?clock:0,pinned?ease((clock-change)/.34):1);
     if(pinned)invalidate();
   }
 
