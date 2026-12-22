@@ -73,7 +73,7 @@ void turntable(){
   q.y+=.36*(1.-arrive);
   q.z-=.18*(1.-arrive);
   glyph=2.+floor(b.y*14.);
-  place(machine(q),clamp(deck.z*.00623,1.28,5.),.96*amount*reveal,rgb(a.w));
+  place(machine(q),clamp(deck.z*.00623,1.28,5.),.96*amount*reveal,duo(rgb(a.w)));
 }
 void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   float track=finish.z,depth=finish.w,seed=finish.y;
@@ -112,6 +112,8 @@ void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   }else{
     ink=vec3(.94,.96,1.)*(.46+foil)*depth;
   }
+  // Salendo sul trono il verde del disco diventa il rosso della pagina.
+  ink=mix(ink,duo(ink),smoothstep(1.25,1.62,chapter));
   // The press lifts, passes above the rim, then descends on the spindle.
   vec3 mounted=vec3(vec2(-.095,-.025)+q.xy*(.310/.469),.009+q.z);
   mounted.z+=.16*(1.-settle);

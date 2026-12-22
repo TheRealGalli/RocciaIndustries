@@ -4,7 +4,7 @@ window.riVertex = `
 precision highp float;
 attribute vec4 a,b;
 uniform vec2 res, tilt;
-uniform float spin,chapter,band,sealAge;
+uniform float spin,chapter,band,sealAge,realm;
 uniform vec4 deck,seal;
 attribute vec4 mark,discPoint,discFinish;
 uniform vec4 recordBox;
@@ -15,6 +15,11 @@ varying float glyph;
 const float pi=3.14159265;
 vec3 rgb(float c){return mod(floor(c/vec3(65536.,256.,1.)),256.)/255.;}
 mat2 rot(float v){float c=cos(v),s=sin(v);return mat2(c,s,-s,c);}
+// Una regola sola: argento, e tutto ciò che ha colore diventa rosso Roccia.
+vec3 duo(vec3 c){
+  float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));
+  return mix(vec3(dot(c,vec3(.33,.45,.22))),vec3(1.,.114,.153)*hi,smoothstep(.12,.34,hi-lo));
+}
 float pulse(float d){return exp(-d*d);}
 void place(vec2 pos,float diameter,float alpha,vec3 color){
   gl_PointSize=dpr*diameter;
@@ -195,7 +200,7 @@ void constellation(vec3 q,vec3 color,float alpha,float size){
   vec2 pos=center+mix(orbit*deck.z,stamp.xy*seal.z,gather);
   pos+=heat*seal.z*.085*vec2(cos(b.y*6.28),sin(b.y*6.28));
   float dye=smoothstep(.06,.91,gather+.09*wave);
-  color=mix(color,vec3(1.,.59,.23),.52*heat);
+  color=mix(color,vec3(1.,.16,.17),.40*heat);
   color=mix(color,pigment,dye);
   size=mix(size*(.99+.22*q.z),max(1.6,seal.z*.0122),gather);
   alpha=mix(alpha,1.,gather);
@@ -227,17 +232,16 @@ void jewel(inout vec3 q,inout vec3 color,inout float alpha,inout float size){
     float refract=.5+.5*cos(dot(n,vec3(6.,9.,8.))+b.z*.51);
     float l=clamp(.04+.69*max(light,0.)+.45*refract+.92*fire,0.,1.);
     if(b.z==0.)l=.42+.31*cos(atan(q.y,q.x)*8.+t);
-    vec3 cold=mix(vec3(.06,.09,.16),vec3(.93,.98,1.),l);
-    vec3 gold=mix(vec3(.15,.077,.01),vec3(1.32,.93,.27),l)+smoothstep(.68,.95,l)*vec3(.0,.2,.6);
-    color=mix(cold,gold,.5+.5*sin(age*.86-.36));
-    if(b.x>.5){color=mix(color,vec3(1.,.98,.86),.85);size*=.75;alpha*=.84;}
+    vec3 cold=mix(vec3(.07),vec3(.97),l);
+    color=mix(cold,vec3(1.,.114,.153)*(.35+.75*l),smoothstep(.80,.93,refract));
+    if(b.x>.5){color=mix(color,vec3(1.),.85);size*=.75;alpha*=.84;}
     size*=mix(1.22,.55,set);
   }else{
     alpha*=smoothstep(b.z*.84,b.z*.84+.12,grow);
     q*=vec3(.107,-.107,.107);
     q.xy*=.85+.15*grow;
     float shine=pulse(14.*(q.x+.32*q.y+.29*cos(t*2.7)));
-    color=mix(vec3(.31,.14,.035),vec3(1.,.78,.31),.55+.45*b.w)+shine*vec3(.5,.6,.81);
+    color=mix(vec3(.18),vec3(.86),.55+.45*b.w)+shine*vec3(.5,.6,.81);
     size*=.77;
   }
   q.xz=rot(set*swing)*q.xz;
@@ -264,10 +268,20 @@ void sky(inout vec3 q,inout vec3 color,inout float alpha,inout float size){
   vec3 dust=mix(vec3(.94,.42,.12),vec3(.29,.64,1.),.5+.46*sin(phase-5.6*r-t*.26));
   color=mix(dust*f.x+mix(vec3(.22,.7,1.),vec3(1.,.28,.6),step(0.,signum))*f.y+
     mix(vec3(.42,.26,1.),vec3(.27,1.,.89),.5+.5*wave)*f.z,color,.28);
-  color=mix(vec3(1.,.95,.76),color,smoothstep(.04,.46,r));
+  color=mix(vec3(1.18*dot(color,vec3(.34,.42,.24))+.10),vec3(1.,.114,.153),step(a.z,.17));
+  color=mix(vec3(1.),color,smoothstep(.04,.40,r));
+  // Attorno al re la galassia si stende in un anello e gli passa anche dietro.
+  float R=.50+.50*a.x,turn=theta+t*.30/R;
+  vec3 ring=vec3(cos(turn)*R,.035*h,sin(turn)*R)*.47;
+  ring.yz=rot(-.30-.12*tilt.y)*ring.yz;
+  float hide=1.-step(ring.z,0.)*step(abs(ring.x),.062)*smoothstep(.7,1.,realm);
+  ring.xy=rot(-.17+.05*sin(t*.4))*ring.xy;
+  q=mix(q,ring,realm);
   alpha*=.57+.32*sin(t*2.+b.y*135.);
   size*=.58+.6*b.y;
   if(b.z>.994){size*=2.6;glyph=2.;color=vec3(1.);alpha=.92;}
+  alpha*=hide;
+  size*=1.-.34*realm;
 }
 // A single eight-second phrase. The scan sweeps across the filament,
 // winds it into a coil, then releases it into a travelling wave.
@@ -394,6 +408,7 @@ void main(){
     constellation(q,color,alpha,size);
     return;
   }
+  if(mode<3.5)color=duo(color);
   q.xz=rot(yaw)*q.xz;q.yz=rot(pitch)*q.yz;
   q.xy/=1.-q.z*.31;
   float arrive=smoothstep(.64,.94,p),leave=smoothstep(1.17,1.68,p);

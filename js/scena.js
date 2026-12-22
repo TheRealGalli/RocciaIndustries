@@ -7,8 +7,8 @@
   const sheet=$('#carta'), chair=$('#trono'), signature=$('#firma');
   const intro=$('.intro'), list=$('.projects'), statement=$('.statement');
   const vinyl=$('#vinile'),disc=$('.discLink'),record=$('.record'),guides=$('.construction');
-  const controls=$('.switcher'),tracks=[...document.querySelectorAll('.tracks a')];
-  const tour=$('.tour'),advance=$('#progetti .next');
+  const tracks=[...document.querySelectorAll('.tracks a')];
+  const tour=$('.tour'),motto=$('#regno');
   const stops=items.length-1;
   let band=9,stride=0,exitY=0,endY=0;
   const prompts=[...document.querySelectorAll('.next,footer')];
@@ -20,6 +20,26 @@
   let selected=-1,active=-1,screen=[],height,width,scale,request,scene;
   let mouse=[-100,-100],then=0,clock=0,change=-2,previous=-1;
   let boxes=[],progress=0,target=0,painted=-1,pinned=false;
+  const open=$('.apri'),phrase=$('.voce p'),names=[$('#nome'),$('.voce .nome')];
+
+  // Il trono è il palco: ogni progetto ci si siede sopra. Angolo, inclinazione,
+  // rollio e scala della camera, poi grandezza e altezza di chi è seduto.
+  const POSES=[
+    [72,7,0,1, 1.22,7],[108,7,0,1, 1.12,4],[85,4,0,1.04, 1.12,7],[70,6,0,1.02, 1.04,9],
+    [106,8,0,1, 1.12,8],[64,3,0,1.02, 1.12,-4],[90,5,0,1, 1.6,-6]
+  ];
+  const SIDE=[4,2,0,.96],stageCanvas=$('#palco');
+  let palco=null,stage={x:0,y:0,s:1},cam=null,view=null,drag=0,dragTo=0,holding=false,grain=1,slow=0,pace=.034;
+  function pose(position,entering=1){
+    const u=clamp(position/stops)*stops,i=Math.min(stops-1,Math.floor(u)),k=ease((u-i-.16)/.68);
+    const mix=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t);
+    const on=mix(POSES[i].slice(0,4),POSES[i+1].slice(0,4),k);
+    return mix(SIDE,on,ease(entering));
+  }
+  function seated(index){
+    const [,,,,size,lift]=POSES[index],s=view?view.s:stage.s;
+    return [stage.x,stage.y+lift*s,100*s*size,100*s*size];
+  }
   function select(index){
     if(index===selected)return;
     previous=selected;
@@ -30,9 +50,16 @@
     });
     const row=items[index],link=row.querySelector('a');
     art.href=link.href;
-    art.setAttribute('aria-label','Apri '+row.firstElementChild.textContent+' · '+row.dataset.caption);
-    art.style.setProperty('--c',row.style.getPropertyValue('--c'));
-    art.querySelector('span').textContent=row.dataset.caption;
+    open.href=link.href;
+    open.firstElementChild.textContent=new URL(link.href).hostname.replace(/^www\./,'').replace(/^roccia(.)/,(_,c)=>'Roccia'+c.toUpperCase()).replace('RocciaMcp','RocciaMCP');
+    open.setAttribute('aria-label',link.getAttribute('aria-label')||'Apri '+link.textContent);
+    phrase.textContent=row.dataset.frase;
+    const then=index<stops?items[index+1].dataset.nome:'Il Re';
+    $('.avanti span').textContent=then;$('.avanti').setAttribute('aria-label','Avanti: '+then);
+    for(const el of names){
+      el.textContent=row.dataset.nome;
+      el.classList.remove('stampa');void el.offsetWidth;el.classList.add('stampa');
+    }
     change=previous<0?-2:clock;
     blendTime=Math.max(.095,.21/(1+.38*Math.abs(target-progress)));
     invalidate();
@@ -42,16 +69,16 @@
     const a=row.firstElementChild,name=a.textContent;
     const button=document.createElement('button');
     button.setAttribute('aria-label','Mostra '+name);
-    button.textContent=name;
+    button.textContent=row.dataset.nome;
     row.prepend(button);
     a.setAttribute('aria-label','Apri '+name+' · '+row.dataset.caption);
     a.innerHTML=arrow;
     // A row passing under a stationary cursor must never change the turntable.
     button.onclick=()=>seek(i);
     button.onkeydown=e=>{
-      if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+      if(!/^Arrow(Down|Up|Left|Right)$/.test(e.key))return;
       e.preventDefault();
-      const dest=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+      const dest=(i+(/Down|Right/.test(e.key)?1:-1)+items.length)%items.length;
       items[dest].firstElementChild.focus({preventScroll:true});
       seek(dest);
     };
@@ -59,6 +86,7 @@
   // Explicit choices seek the same scroll track, so the next wheel/touch
   // gesture continues from the chosen project in either direction.
   function seek(index){
+    $('.annuncio').textContent='Roccia '+items[index].dataset.nome+'. '+items[index].dataset.frase;
     if(stride){
       scrollTo({top:screen[2]+index*stride,behavior:'instant'});
       progress=target=2+index;
@@ -66,15 +94,8 @@
     }else select(index);
   }
   const step=dir=>seek((selected+dir+items.length)%items.length);
-  for(const link of [advance,count]){
-    link.addEventListener('click',event=>{
-      if(active!==2 || !stride || selected===stops)return;
-      event.preventDefault();
-      step(1);
-    });
-  }
-  controls.firstElementChild.onclick=()=>step(-1);
-  controls.lastElementChild.onclick=()=>step(1);
+  const onward=$('.avanti');
+  onward.onclick=()=>selected<stops?step(1):$('#re').scrollIntoView();
   let start,swiped=false;
   art.addEventListener('touchstart',e=>{
     start=e.touches.length===1?e.touches[0]:null;swiped=false;
@@ -82,10 +103,23 @@
   art.addEventListener('touchend',e=>{
     if(!start)return;
     const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
-    if(Math.abs(dx)>Math.max(32,Math.abs(dy)*1.6)){step(dx<0?1:-1);swiped=true}
+    if(Math.abs(dx)>Math.max(32,Math.abs(dy)*1.6)){const to=selected+(dx<0?1:-1);if(items[to])seek(to);swiped=true}
     start=null;
   },{passive:true});
   art.addEventListener('click',e=>{if(swiped && e.detail)e.preventDefault();swiped=false});
+  // Col mouse il trono si gira. Lasciato, torna al suo posto.
+  let grip=0;
+  art.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse' || e.button || !pinned)return;
+    holding=true;swiped=false;grip=e.clientX;art.setPointerCapture(e.pointerId);
+  });
+  art.addEventListener('pointermove',e=>{
+    if(!holding)return;
+    const dx=e.clientX-grip;
+    if(Math.abs(dx)>6){swiped=true;art.classList.add('presa')}
+    dragTo=-38*Math.tanh(dx/320);
+  });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])art.addEventListener(ev,()=>{holding=false;dragTo=0;art.classList.remove('presa')});
   function highlight(track){
     band=Number(track.dataset.band);
     tracks.forEach(el=>el.classList.toggle('chosen',el===track));
@@ -101,6 +135,20 @@
     scale=Math.min(devicePixelRatio||1,2.25,Math.sqrt(5100000/Math.max(1,height*width)));
     if(canvas.width!==Math.round(width*scale))canvas.width=Math.round(width*scale);
     if(canvas.height!==Math.round(height*scale))canvas.height=Math.round(height*scale);
+    // Misura sulla parte visibile: con la barra di Safari la tela è più alta.
+    const tall=portrait.matches,h=Math.min(height,sections[0].offsetHeight);
+    // Più stretto è lo schermo, più il trono arretra.
+    stage=tall ? {x:width*.5,y:0,s:1}
+      : {x:width*.735,y:h*.485,s:Math.min(h/308,width/395)};
+    stage.h=h;
+    if(tall){
+      const room=Math.min(sections[0].offsetHeight*.505,width*1.22);
+      stage.s=room/244;stage.y=53+108*stage.s;
+    }
+    tour.style.setProperty('--tx',stage.x+'px');tour.style.setProperty('--ty',stage.y+'px');
+    tour.style.setProperty('--ts',stage.s+'px');
+    document.body.style.setProperty('--piedi',(stage.y+132*stage.s)+'px');
+    sizeStage();
     const fits=sections.every(el=>el.offsetHeight<=innerHeight+1);
     const wasPinned=pinned;
     pinned=!!scene && !canvas.hidden && !reduce.matches && fits;
@@ -111,7 +159,7 @@
     screen=sections.map((el,i)=>(i===2?tour:el).offsetTop);
     exitY=screen[3]-sections[2].offsetHeight;
     stride=stops?(exitY-screen[2])/stops:0;
-    endY=Math.min(screen[3],document.documentElement.scrollHeight-innerHeight);
+    endY=Math.min(screen[4],document.documentElement.scrollHeight-innerHeight);
     boxes=[chair,art,signature,vinyl].map(el=>{
       const r=el.getBoundingClientRect();
       return [r.left+r.width/2,r.top+r.height/2,r.width,r.height];
@@ -121,23 +169,37 @@
     if(!wasPinned || !pinned)progress=target;
     update(progress);
   }
+  function sizeStage(){
+    if(!palco)return;
+    // La tela copre solo la colonna dove sta la scultura, non tutto lo schermo.
+    const w=Math.min(width,Math.ceil(222*stage.s)),h=Math.min(height,Math.ceil(stage.y+(portrait.matches?170:190)*stage.s));
+    const d=Math.min(devicePixelRatio||1,2,Math.sqrt(1900000/Math.max(1,w*h)))*grain;
+    palco.left=Math.max(0,Math.min(width-w,Math.round(stage.x-w*.5)));palco.w=w;palco.h=h;
+    stageCanvas.style.cssText=`left:${palco.left}px;width:${w}px;height:${h}px`;
+    palco.resize(Math.round(w*d),Math.round(h*d));palco.d=d;
+  }
   function onScroll(){
     const y=scrollY;
     const introPos=clamp(y/screen[1]);
     const discPos=clamp((y-screen[1])/(screen[2]-screen[1]));
     const projectPos=stride ? clamp((y-screen[2])/(exitY-screen[2]))*stops : 0;
-    const closing=clamp((y-exitY)/Math.max(1,endY-exitY));
+    const kingPos=clamp((y-exitY)/Math.max(1,screen[3]-exitY));
+    const closing=clamp((y-screen[3])/Math.max(1,endY-screen[3]));
     target=pinned ? clamp((introPos-.015)/.965)+clamp((discPos-.10)/.82)
-      +projectPos+clamp((closing-.11)/.86) : introPos+discPos+projectPos+closing;
+      +projectPos+clamp((kingPos-.10)/.80)+clamp((closing-.11)/.86) : introPos+discPos+projectPos+kingPos+closing;
     invalidate();
   }
   let spin=0,blendTime=.2;
   // Hold chapter 03 while the scroll position advances through the seven works.
-  function chapter(position){
+  function page(position){
     return Math.min(2,position)+Math.max(0,position-2-(stride?stops:0));
   }
+  // Per i punti il re è ancora il capitolo 2: la galassia gli gira attorno e
+  // riparte da lì per comporre la R.
+  const chapter=position=>{const q=page(position);return Math.min(2,q)+Math.max(0,q-3)};
+  const kingdom=position=>ease((page(position)-2.12)/.70);
   function update(position){
-    const p=chapter(position);
+    const p=page(position);
     const index=stride?Math.round(clamp((position-2)/stops)*stops):selected;
     if(p===painted && index===selected)return;
     painted=p;
@@ -147,20 +209,12 @@
       active=i;
       if(i===0)release();
       count.firstElementChild.textContent='0'+(i+1);
-      count.setAttribute('aria-label','Vai a '+['Inizio','Superpersona','I miei progetti','Visione'][next]);
+      count.setAttribute('aria-label','Vai a '+['Inizio','Superpersona','I miei progetti','Ogni regno ha un Re','Visione'][next]);
       count.href='#'+sections[next].id;
-      count.classList.toggle('end',i===3);
+      count.classList.toggle('end',i===4);
       count.classList.toggle('middle',i===2 || i===1);
+      count.classList.toggle('corte',i===2);
       sections.forEach((section,j)=>section.inert=pinned && j!==i);
-    }
-    if(i===2){
-      const more=stride && selected<stops;
-      const label=more?items[selected+1].firstElementChild.textContent:'Visione';
-      if(advance.lastChild.nodeValue!==label)advance.lastChild.nodeValue=label;
-      const dest=more?'#progetti':'#visione';
-      if(advance.getAttribute('href')!==dest)advance.setAttribute('href',dest);
-      if(count.getAttribute('href')!==dest)count.setAttribute('href',dest);
-      if(count.getAttribute('aria-label')!=='Vai a '+label)count.setAttribute('aria-label','Vai a '+label);
     }
     count.style.setProperty('--read',(p+1)/sections.length);
     const fade=(el,v)=>{
@@ -175,14 +229,15 @@
     fade(record,story);
     fade(disc,story);
     record.style.translate=pinned?((1-story)*-3)+'vw 0':'';
-    const showList=ease((p-1.58)/.30)*(1-ease((p-2.16)/.27));
+    const showList=ease((p-1.58)/.30)*(1-ease((p-2.24)/.24));
     const showArt=ease((p-1.68)/.25)*(1-ease((p-2.06)/.19));
     fade(list,showList);
-    list.style.setProperty('--enter',pinned?showList:1);
-    fade(art,showArt);fade(controls,showArt);
-    fade(statement,ease((p-2.69)/.22));
-    fade(guides,ease((p-2.72)/.21));
-    prompts.forEach((link,j)=>fade(link,1-ease(Math.abs(p-j)/.24)));
+    fade(art,showArt);
+    names[0].style.opacity=pinned?showList:0;
+    fade(motto,ease((p-2.62)/.26)*(1-ease((p-3.12)/.26)));
+    fade(statement,ease((p-3.69)/.22));
+    fade(guides,ease((p-3.72)/.21));
+    prompts.forEach(link=>fade(link,1-ease(Math.abs(p-sections.indexOf(link.closest('section')))/.24)));
     sheet.style.setProperty('--shore',(115-142*ease((p-.28)/.56))+'%');
   }
   function invalidate(){if(!request)request=requestAnimationFrame(frame)}
@@ -204,12 +259,58 @@
     if(spin>Math.PI)spin-=2*Math.PI;
     update(progress);
     if(!scene)return;
+    sculptures(page(progress),dt);
     scene(pinned?p:1,pinned?clock:0,pinned?ease((clock-change)/blendTime):1);
     if(pinned)invalidate();
   }
 
+  function kingSpot(){
+    if(portrait.matches)return [stage.x,stage.y+8*stage.s,stage.s*1.06];
+    const h=stage.h,s=Math.min(h/268,(h-66)/222,width/380);
+    return [stage.x,Math.max(h*.52,56+112*s),s];
+  }
+  function sculptures(p,dt){
+    if(!pinned){view=null;return}
+    const want=pose(progress-2,(p-1.28)/.62);
+    // La camera ha un suo peso: anche un salto dall'indice diventa un movimento.
+    const k=cam?1-Math.exp(-dt*7.5):1;
+    let motion=0;
+    cam=want.map((v,i)=>{
+      const from=cam?cam[i]:v,next=from+(v-from)*k;
+      if(i===0)motion=Math.abs(next-from)/dt;
+      return next;
+    });
+    drag+=(dragTo-drag)*(1-Math.exp(-dt*(holding?16:6)));
+    const mx=mouse[0]<0?0:mouse[0]/width-.5,my=mouse[1]<0?0:mouse[1]/height-.5;
+    view={s:stage.s*cam[3]};
+    const show=Math.min(ease((p-1.24)/.50),1-ease((p-2.04)/.30));
+    if(!palco || !palco.ready)return;
+    const d=palco.d;
+    if(p>2.38){
+      const rise=Math.min(ease((p-2.38)/.46),1-ease((p-3.06)/.34)),[x,y,s]=kingSpot();
+      if(rise<=0){palco.clear();return}
+      palco.draw({piece:'re',yaw:-118*(1-ease((p-2.36)/.62))+clock*9+70*ease((p-3.02)/.5)+mx*14,
+        pitch:7-9*ease((p-2.4)/.6)+my*4,scale:s*(1.10-.10*ease((p-2.4)/.6))*d,x:(x-palco.left)*d,y:y*d,show:rise,ember:0,time:clock,
+        beam:230-((clock*52)%330),cell:Math.max(7,(portrait.matches?8:11)*d)});
+      return;
+    }
+    if(show<=0){palco.clear();return}
+    palco.draw({yaw:cam[0]+drag+2.4*Math.sin(clock*.5)-mx*5,pitch:cam[1]+.8*Math.cos(clock*.43)+my*3,roll:cam[2],
+      scale:view.s*d,x:(stage.x-palco.left)*d,y:stage.y*d,show,ember:ease((p-1.62)/.3),stir:Math.min(.16,motion/900),
+      time:clock,beam:250-((clock*46)%460),cell:Math.max(7,(portrait.matches?8:11)*d)});
+    // Se la macchina fatica si assottiglia la grana, mai il movimento.
+    // Il passo di base distingue uno schermo a 30 fps da una macchina in affanno.
+    pace=Math.min(dt,pace*1.004);
+    slow=dt>Math.max(.024,pace*1.6)?slow+1:Math.max(0,slow-.5);
+    if(slow>36 && grain>.55){grain*=.8;slow=0;sizeStage()}
+  }
+
   const {getCloud,pressClouds,glyphs,chassisCount,count:cloudCount}=riClouds();
   // Motion off or WebGL unavailable: typeset stills from the same point sets.
+  function duo(c){
+    const r=c>>16,g=(c>>8)&255,b=c&255,hi=Math.max(r,g,b),l=Math.round(.33*r+.45*g+.22*b);
+    return hi-Math.min(r,g,b)>58?`rgb(${hi},${Math.round(hi*.114)},${Math.round(hi*.153)})`:`rgb(${l},${l},${l})`;
+  }
   function compactView(){
     const prints=sections.map((section,i)=>{
       const el=document.createElement('canvas');
@@ -217,6 +318,7 @@
       (i===2?art:section).prepend(el);return el;
     });
     let lastSize='',lastIndex=-1,lastBand=-1;
+    refreshStill=()=>{lastIndex=-1;lastSize=''};
     return ()=>{
       prints.forEach((el,i)=>{
         if(lastSize===width+'x'+height && (i!==2 || lastIndex===selected) && (i!==1 || lastBand===band))return;
@@ -226,12 +328,30 @@
         const ctx=el.getContext('2d');
         ctx.scale(scale,scale);
         let side=w,x=w*.5,y=h*.5;
+        if(i===2){
+          const s=stage.s*POSES[selected][3];view={s};
+          if(palco && palco.ready){
+            const d=palco.d,[yaw,pitch,roll]=POSES[selected];
+            palco.draw({yaw,pitch,roll,scale:s*d,x:(stage.x-palco.left)*d,y:stage.y*d,beam:60,cell:9*d});
+            const r=el.getBoundingClientRect(),host=tour.firstElementChild.getBoundingClientRect();
+            ctx.drawImage(stageCanvas,host.left-r.left+palco.left,host.top-r.top,palco.w,palco.h);
+          }
+          const seat=seated(selected);side=seat[2];y+=seat[1]-stage.y;
+        }
         if(i!==2){
           const rect=(i===0?chair:i===1?vinyl:signature).getBoundingClientRect();
           side=rect.width;x=rect.left+side*.5;y=rect.top+rect.height*.5;
         }
         ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';
-        const k=[0,9,selected+1,8][i],pts=getCloud(k);
+        if(i===3){
+          if(palco && palco.ready){
+            const d=palco.d,[x,y,s]=kingSpot();
+            palco.draw({piece:'re',yaw:22,pitch:-2,scale:s*d,x:(x-palco.left)*d,y:y*d,ember:0,beam:70,cell:9*d});
+            ctx.drawImage(stageCanvas,palco.left,0,palco.w,palco.h);
+          }
+          return;
+        }
+        const k=[0,9,selected+1,,8][i],pts=getCloud(k);
         if(!k){
           const grd=ctx.createLinearGradient(w*.75,0,w*.95,0);
           grd.addColorStop(0,'white');grd.addColorStop(1,'black');
@@ -264,7 +384,7 @@
                 const disc=getCloud(9);
                 ctx.save();ctx.font='bold '+Math.max(1.25,side*.004)+'px Mono';
                 for(let l=0;l<disc.length;l+=8){
-                  ctx.fillStyle='#'+disc[l+3].toString(16).padStart(6,'0');
+                  ctx.fillStyle=duo(disc[l+3]);
                   ctx.fillText(glyphs[3+Math.floor(disc[l+5]*13)],x+side*.77*(-.095+disc[l]*.310/.469),y+side*.77*(-.025+disc[l+1]*.310/.469));
                 }
                 ctx.restore();
@@ -275,7 +395,7 @@
             if(k===5){
               if(part===2)continue;
               u*=.42;v=.18*z-.38*v-.06;
-              c=part===1?0xfff9cd:((c>>8)&255)>128?0xd89d32:0x85570c;
+              c=part===1?0xffffff:((c>>8)&255)>128?0xb9b9bd:0x4c4c50;
             }
             if(k===6){
               // A still waveform from the same filament for reduced motion and canvas.
@@ -293,13 +413,14 @@
             u=x+u*side;v=y+v*side;
           }
           ctx.globalAlpha=alpha;
-          ctx.fillStyle='#'+c.toString(16).padStart(6,'0');
+          ctx.fillStyle=i===2?duo(c):'#'+c.toString(16).padStart(6,'0');
           ctx.fillText(glyphs[code],u,v);
         }
       });
       lastSize=width+'x'+height;lastIndex=selected;lastBand=band;
     };
   }
+  let refreshStill;
   const compact=compactView();
   function renderer(){
     const gl=canvas.getContext('webgl',{alpha:true,antialias:false,powerPreference:'low-power'});
@@ -325,7 +446,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc={};
-    for(const key of ['box','t','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','recordBox','chapter','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
+    for(const key of ['box','t','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','recordBox','chapter','realm','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
     const chars=document.createElement('canvas');chars.width=1024;chars.height=64;
     const ctx=chars.getContext('2d');
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ctx.strokeStyle='#fff';
@@ -422,7 +543,14 @@
       gl.vertexAttribPointer(attrs[1],4,gl.FLOAT,false,32,16);
       gl.uniform1f(loc.mode,index);gl.uniform1f(loc.amount,amount);
       gl.uniform1f(loc.age,age);
-      gl.uniform4fv(loc.box,boxes[index<0 || index===9?0:index===8?3:1]);
+      // Ogni progetto poggia sulla seduta, anche mentre la camera si sposta.
+      const spot=seated(index<0 || index>6?0:index);
+      if(index===6){
+        const k=kingdom(progress),[x,y,s]=kingSpot(),to=[x,y+12*s,228*s,228*s];
+        for(let i=0;i<4;i++)spot[i]+=(to[i]-spot[i])*k;
+      }
+      gl.uniform4fv(loc.deck,spot);
+      gl.uniform4fv(loc.box,index<0 || index===9?boxes[0]:index===8?boxes[3]:spot);
       if(index===2)deal(age);
       if(index===6)assignStars();
       const pressing=index===9 || index===-1;
@@ -453,7 +581,6 @@
       if(previousBoxes!==boxes){
         previousBoxes=boxes;
         gl.viewport(0,0,canvas.width,canvas.height);
-        gl.uniform4fv(loc.deck,boxes[1]);
         gl.uniform4fv(loc.seal,boxes[2]);
         gl.uniform4fv(loc.recordBox,boxes[3]);
         gl.uniform2f(loc.res,width,height);
@@ -469,6 +596,7 @@
       gl.uniform2f(loc.tilt,tx,ty);
       gl.uniform1f(loc.t,time);
       gl.uniform1f(loc.chapter,p);
+      gl.uniform1f(loc.realm,(palco?1:0)*kingdom(progress)*(1-ease((p-2.3)/.45)));
       gl.uniform1f(loc.band,band);
       gl.uniform1f(loc.p,p<1?p:Math.max(1,p-1));
       if(p<.97){
@@ -508,6 +636,17 @@
   document.addEventListener('visibilitychange',invalidate);
   reduce.addEventListener('change',measure);
   try{scene=renderer()}catch(error){console.warn(error);canvas.hidden=true;scene=compact}
+  function raise(){
+    try{palco=window.riPalco(stageCanvas,glyphs)}catch(error){console.warn(error);palco=null}
+    if(!palco)return;
+    sizeStage();
+    const mine=palco;
+    const begin=()=>mine===palco && palco.build(portrait.matches?.6:.8).then(()=>{refreshStill();invalidate()});
+    window.requestIdleCallback?requestIdleCallback(begin,{timeout:900}):setTimeout(begin,250);
+  }
+  stageCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();palco=null});
+  stageCanvas.addEventListener('webglcontextrestored',raise);
+  requestAnimationFrame(raise);
   measure();
   document.fonts.ready.then(measure);
 })();

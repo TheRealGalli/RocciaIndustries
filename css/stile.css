@@ -11,8 +11,8 @@ button{background:none;border:none;padding:0;cursor:pointer}
 svg{display:block;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.75}
 .icons{position:absolute;height:0;width:0}
 ::selection{background:var(--accent);color:white}
-:focus-visible{outline:2px solid #ec4343;outline-offset:5px}
-#scena{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:#000}
+:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+#scena{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;pointer-events:none;overflow:hidden;background:#000}
 #carta{position:absolute;inset:0;background:linear-gradient(to right,#fff 78%,#000 89%);display:none}
 .ink #carta{
  display:block;
@@ -33,12 +33,12 @@ header{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;j
 @media(max-width:340px){.brand{font-size:14px}}
 .count,.next,.contact,.art,footer{display:flex;align-items:center;text-transform:uppercase;letter-spacing:.115em}
 .count{z-index:3;mix-blend-mode:difference;color:#fff}
-.contact svg,li a svg{transition:transform .25s}
-.contact:hover svg,li a:hover svg{transform:translate(3px,-3px)}
+.contact svg,.apri svg{transition:transform .25s}
+.contact:hover svg,.apri:hover svg{transform:translate(3px,-3px)}
 section{position:relative;height:100vh;height:100svh;min-height:520px;isolation:isolate}
 #inizio{color:#090909;background:white}
 .ink #inizio{background:transparent}
-.intro,.projects,.statement{position:absolute;left:var(--copy);transform:translateY(-50%)}
+.intro,.statement{position:absolute;left:var(--copy);transform:translateY(-50%)}
 h1,h2{font:400 min(10.75vw,18.3svh)/1.01 var(--title);text-transform:uppercase;letter-spacing:-.025em}
 h1{margin-left:-.027em}
 h1 span{display:inline-block;position:relative}
@@ -46,9 +46,9 @@ h1 span{display:inline-block;position:relative}
 .crown path+path{stroke-width:3}
 .intro p{font:550 clamp(16px,1.42vw,28px)/1.48 Manrope,sans-serif;letter-spacing:-.035em;margin-top:clamp(18px,3svh,44px)}
 .next,footer,.count{position:absolute;bottom:var(--space);left:var(--edge);gap:16px;min-height:46px;font-weight:600}
-.next i{display:grid;place-items:center;width:46px;height:46px;border:1px solid currentColor;border-radius:50%;transition:background .22s,color .22s}
-.next svg{width:21px;height:21px}
-.next:hover i{color:white;background:var(--accent);border-color:transparent}
+:is(.next,.avanti) i{display:grid;place-items:center;width:46px;height:46px;border:1px solid currentColor;border-radius:50%;transition:background .22s,color .22s}
+:is(.next,.avanti) svg{width:21px;height:21px}
+:is(.next,.avanti):hover i{color:white;background:var(--accent);border-color:transparent}
 .count{position:fixed;left:auto;right:var(--edge)}
 .count i{width:clamp(68px,7vw,132px);height:1px;background:#777}
 .count i:after{content:'';display:block;width:100%;height:1px;background:white;transform-origin:left;transform:scaleX(var(--read,.3333))}
@@ -62,10 +62,10 @@ h1 span{display:inline-block;position:relative}
 .print{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ink .print,body:not(.ink) #ombra{display:none}
 section{pointer-events:none}
-section a,section button,section li,.statement p{pointer-events:auto}
-.pinned :is(.intro,.projects,.record,.art,.discLink,.statement,.construction,.switcher,footer,.next){position:fixed;will-change:opacity}
+section a,section button,.statement p{pointer-events:auto}
+.pinned :is(.intro,#regno,.projects,.art,.record,.discLink,.statement,.construction,footer,.next){position:fixed;will-change:opacity}
 .pinned section[inert]{visibility:hidden}
-.intro,.projects,.statement,#trono,#firma{top:var(--center)}
+.intro,.statement,#trono,#firma{top:var(--center)}
 h2{font-size:min(6.6vw,11.8svh)}
 h2 span{color:var(--accent)}
 .record{position:absolute;top:var(--center);left:var(--copy);width:40vw;transform:translateY(-50%)}
@@ -73,38 +73,20 @@ h2 span{color:var(--accent)}
 #album{font-size:min(7vw,12svh)}
 .story,.statement p{max-width:31em;font:500 clamp(16px,min(1.33vw,2.4svh),24px)/1.55 Manrope,sans-serif;letter-spacing:-.02em;color:#d0d0d0;margin-bottom:1em}
 .story{margin:2.5svh 0 3.5svh}
-.tracks a,li{display:flex;align-items:center;border-top:1px solid #383838;position:relative}
-.tracks a:last-child,li:last-child{border-bottom:1px solid #383838}
-.tracks a,li button{font:550 clamp(19px,min(2vw,3.2svh),44px)/1.1 Manrope,sans-serif;letter-spacing:-.046em;height:clamp(44px,7.3svh,100px);transition:color .25s}
+.tracks a{display:flex;align-items:center;border-top:1px solid #383838;position:relative}
+.tracks a:last-child{border-bottom:1px solid #383838}
+.tracks a{font:550 clamp(19px,min(2vw,3.2svh),44px)/1.1 Manrope,sans-serif;letter-spacing:-.046em;height:clamp(44px,7.3svh,100px);transition:color .25s}
 .tracks b,.tracks small{font:500 var(--small)/1.25 Mono,monospace;letter-spacing:.08em;text-transform:uppercase;color:#b5b5b5}
 .tracks b{width:3.4em}
 .tracks small{margin-left:auto;margin-right:1.75em}
 .tracks .chosen,.tracks .chosen b,.tracks .chosen svg,.discLink svg,.discLink:hover span{color:#38d953}
-.tracks svg,li a svg{width:.74em;height:.74em;stroke-width:1.6}
+.tracks svg{width:.74em;height:.74em;stroke-width:1.6}
 /* The extra scroll distance belongs to the project list, not the closing scene. */
-.tour::after{content:"";display:block;height:calc(var(--steps,0) * clamp(250px,52svh,640px))}
+.tour::after{content:"";display:block;height:calc(var(--steps,0) * var(--passo))}
 .tour #progetti{position:sticky;top:0}
-.projects{width:38vw}
-#indice{font-size:min(5.85vw,10svh);white-space:nowrap}
-ul{list-style:none;padding:0;margin-top:3svh}
-li{transform:translateX(calc((var(--enter,1) - 1) * 4vw))}
-li:nth-child(even){transform:translateX(calc((var(--enter,1) - 1) * 6vw))}
-li button{flex:1;position:relative;text-align:left;padding-left:clamp(38px,3vw,60px)}
-li button:before,li button:after{content:'';position:absolute;top:50%;left:13px;transform:translate(-50%,-50%);border-radius:50%}
-li button:before{background:var(--c);width:8px;height:8px}
-li button:after{width:26px;height:26px;border:1px solid var(--c);opacity:0;transition:.3s}
-li.active button:after{opacity:1}
-li.active,li a:hover{color:var(--c)}
-li a{display:flex;align-items:center;justify-content:flex-end;align-self:stretch;min-width:44px;font:550 clamp(19px,min(2vw,3.2svh),44px)/1.1 Manrope,sans-serif}
-.art,.discLink,#vinile,.switcher{position:absolute;left:71%;top:calc(47% + 26px);transform:translate(-50%,-50%);width:min(45vw,67svh);aspect-ratio:1}
-.art{touch-action:pan-y pinch-zoom}
-.art span,.discLink span{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);width:42vw;text-align:center;line-height:1.6;text-transform:uppercase;letter-spacing:.1em}
+.discLink,#vinile{position:absolute;left:71%;top:calc(47% + 26px);transform:translate(-50%,-50%);width:min(45vw,67svh);aspect-ratio:1}
+.discLink span{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);width:42vw;text-align:center;line-height:1.6;text-transform:uppercase;letter-spacing:.1em}
 .discLink svg{display:inline;vertical-align:-.1em;margin-left:.5em}
-.art:hover span{color:var(--c,var(--accent))}
-.switcher{display:none;pointer-events:none;aspect-ratio:auto;justify-content:space-between}
-.switcher button{display:grid;place-items:center;width:44px;height:44px;font-size:20px}
-.switcher button:first-child svg{transform:rotate(90deg)}
-.switcher button:last-child svg{transform:rotate(-90deg)}
 #firma,.construction{left:26%;top:var(--center);width:var(--logo)}
 .construction{position:absolute;height:auto;transform:translate(-50%,-50%);width:calc(1.2245 * var(--logo));color:#555;stroke-width:.15}
 .construction circle{stroke-dasharray:1 2;transform-origin:center;animation:rotate 80s linear infinite}
@@ -125,27 +107,22 @@ footer{color:#bbb}
  .intro{top:17%;transform:none}
  h1{font-size:min(17vw,10.6svh)}
  .intro p{font-size:clamp(15px,3.9vw,22px);margin-top:1.8svh}
- #trono{top:67%;left:48%;width:min(37vw,18svh)}
+ #trono{top:67svh;left:48%;width:min(37vw,18svh)}
  .next{gap:11px}
  .next i{width:38px;height:38px}
  .count{gap:10px}
  .count i{width:13vw}
  .count.middle{bottom:1.1svh;min-height:38px}
- #progetti .next,#superpersona .next{display:none}
- .record,.projects,.statement{top:42%;transform:none;left:var(--copy);width:calc(100% - 2 * var(--copy))}
+ :is(#superpersona,#re) .next{display:none}
+ .record,.statement{top:42%;transform:none;left:var(--copy);width:calc(100% - 2 * var(--copy))}
  .record{top:43%}
  #vinile,.discLink{left:50%;top:calc(18svh + 36px);width:min(30svh,67vw)}
  .lead{margin-bottom:1.4svh}
  #album{font-size:min(15vw,8svh)}
  .story{margin:1.65svh 0 2svh}
- .art,.switcher{left:50%;top:calc(16svh + 36px);width:min(24svh,64vw)}
- .switcher{display:flex;width:min(calc(24svh + 135px),94vw)}
- .art span,.discLink span{top:100%;width:95vw;font-size:clamp(9px,2.32vw,13px)}
- .projects{top:39.5%}
- #indice{font-size:min(11.5vw,6.4svh)}
- ul{margin-top:1.6svh}
- li a,li button,.tracks a{font-size:clamp(17px,2.42svh,27px);height:max(40px,6svh)}
- #firma,.construction{top:25%;left:50%}
+ .discLink span{top:100%;width:95vw;font-size:clamp(9px,2.32vw,13px)}
+ .tracks a{font-size:clamp(17px,2.42svh,27px);height:max(40px,6svh)}
+ #firma,.construction{top:25svh;left:50%}
  .statement h2{font-size:min(12vw,6.6svh);margin-bottom:2.1svh}
  .statement p,.story{font-size:clamp(14px,1.88svh,20px);line-height:1.45}
  .statement p{margin-bottom:.75em}
@@ -153,33 +130,25 @@ footer{color:#bbb}
 }
 @media(max-aspect-ratio:1/1) and (max-height:740px){
  :root{--logo:21svh}
- .art,.switcher{top:calc(14svh + 36px)}
- .art{width:20svh}
- .projects{top:37%}
  #vinile,.discLink{width:24svh;top:calc(15svh + 36px)}
  .record{top:38%}
- .art span{letter-spacing:.065em}
  .statement{top:37%}
  .statement p,.story{line-height:1.4;margin-bottom:.6em}
  .statement h2{margin-bottom:1.6svh}
- #firma,.construction{top:22%}
+ #firma,.construction{top:22svh}
 }
 @media(max-aspect-ratio:1/1) and (max-height:655px){
  :root{--logo:18svh}
  .count.middle{display:none}
- .art,.switcher{top:calc(13svh + 36px)}
- .art{width:18svh}
- .statement,.projects{top:35.5%}
+ .statement{top:35.5%}
  .statement h2{font-size:5.7svh}
  .statement p,.story{font-size:13px}
  .count.end,footer{bottom:5px}
- li a,li button,.tracks a{height:max(38px,6svh)}
+ .tracks a{height:max(38px,6svh)}
 }
 @media(min-aspect-ratio:1001/1000) and (max-height:650px){
  :root{--space:12px}
- .projects{width:42vw}
- #progetti .next{display:none}
- li a,li button,.tracks a{height:max(35px,6.7svh);font-size:min(3vw,3.1svh)}
+ .tracks a{height:max(35px,6.7svh);font-size:min(3vw,3.1svh)}
  .statement p,.story{font-size:14px}
  .statement h2{font-size:8svh}
 }
@@ -191,15 +160,84 @@ footer{color:#bbb}
  .next i{width:30px;height:30px}
  .next svg{width:16px;height:16px}
  #superpersona .next,.count.middle{display:none}
- .projects ul{margin-top:2svh}
- #indice{font-size:7.6svh}
- li a,li button,.tracks a{font-size:clamp(14px,4.2svh,19px);height:9.5svh}
- .art,.discLink,#vinile{width:min(54svh,42vw)}
- .art span,.discLink span{top:104%;font-size:9px}
+ .tracks a{font-size:clamp(14px,4.2svh,19px);height:9.5svh}
+ .discLink,#vinile{width:min(54svh,42vw)}
+ .discLink span{top:104%;font-size:9px}
  .statement{left:48%;right:6%}
  .statement h2{font-size:min(5.7vw,8.6svh);margin-bottom:1.75svh}
  .statement p,.story{font-size:clamp(11px,min(1.9vw,3.3svh),15px);line-height:1.35;margin-bottom:.65em}
  .contact{margin-top:0;padding:5px 0}
  footer{bottom:0}
+}
+/* Il trono. Dal fondo: nero, nome gigante, trono, progetto seduto, testi. */
+:root{--passo:clamp(240px,46svh,560px);--gigante:min(18vw,33svh);--spento:#8a8a8a}
+#palco{position:absolute;top:0;left:0;width:0;height:0;display:block}
+#progetti{overflow-x:clip}
+.annuncio{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.no .projects ul{flex-wrap:wrap}
+#nome,.voce .nome{font:400 var(--gigante)/1 var(--title);text-transform:uppercase;letter-spacing:-.02em;white-space:nowrap;color:#fff}
+#nome{position:absolute;left:var(--copy);margin-left:-.03em;top:calc(45svh - .5em);opacity:0}
+.stampa{animation:stampa .42s steps(9)}
+@keyframes stampa{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 -10% 0)}}
+body:not(.ink) :is(#palco,#nome){visibility:hidden}
+.ink .voce .nome{display:none}
+.count.corte{display:none}
+.projects{position:absolute;inset:0 0 auto;height:100vh;height:100svh;pointer-events:none}
+.projects>*{position:absolute;left:var(--copy)}
+#indice{top:calc(45svh - .5 * var(--gigante) - 3.4em);font:500 var(--small)/1.4 Mono,monospace;letter-spacing:.12em}
+.voce{top:calc(45svh + .5 * var(--gigante) + 1.2svh);max-width:44vw}
+body:not(.ink) .voce{top:calc(45svh - .5 * var(--gigante))}
+.voce p{font:500 clamp(16px,min(1.4vw,2.5svh),24px)/1.5 Manrope,sans-serif;letter-spacing:-.02em;color:#d0d0d0}
+.apri{display:inline-flex;align-items:center;gap:.5em;min-height:48px;margin-top:1.2svh;font:550 clamp(20px,min(2vw,3.3svh),40px)/1.2 Manrope,sans-serif;letter-spacing:-.04em;border-bottom:1px solid #777;transition:border-color .2s}
+.apri:hover{border-color:var(--accent)}
+.apri svg{width:.72em;height:.72em}
+.avanti{left:var(--edge)!important;bottom:var(--space);display:flex;align-items:center;min-height:46px;text-transform:uppercase;letter-spacing:.115em;font:600 var(--small)/1.4 Mono,monospace}
+.avanti span,.no .avanti{display:none}
+.projects ul{list-style:none;padding:0;left:calc(var(--edge) + 72px);bottom:var(--space);display:flex;gap:clamp(14px,1.7vw,34px)}
+li button{position:relative;min-height:46px;font:550 clamp(14px,1.18vw,20px)/1 Manrope,sans-serif;letter-spacing:-.02em;color:var(--spento);transition:color .2s}
+li button::before{content:'';position:absolute;left:0;top:4px;width:7px;height:7px;background:var(--accent);transform:scale(0);transition:transform .25s}
+li.active button,li button:hover{color:#fff}
+li.active button::before{transform:none}
+.js li a{display:none}
+.art{position:absolute;left:var(--tx,73%);top:var(--ty,48%);width:calc(150 * var(--ts,3px));height:calc(236 * var(--ts,3px));transform:translate(-50%,-44%);touch-action:pan-y pinch-zoom;cursor:grab;-webkit-user-drag:none;user-select:none}
+.art.presa{cursor:grabbing}
+.art .print{top:-7%;left:-35%;width:170%;height:128%}
+
+/* Il re. Stessa misura della hero, colori rovesciati. */
+#regno{position:absolute;left:var(--copy);top:var(--center);transform:translateY(-50%);font-size:min(9.4vw,16.5svh);margin-left:-.02em}
+
+@media(max-aspect-ratio:1/1){
+ #regno{top:calc(var(--piedi,56svh) + 3svh);transform:none;font-size:min(17vw,10.4svh)}
+ :root{--passo:36svh;--gigante:min(27vw,13svh)}
+ #nome{top:calc(var(--piedi,56svh) + .02em)}
+ #indice{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px);line-height:44px}
+ .avanti{left:auto!important;right:var(--copy);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px);gap:9px;flex-direction:row-reverse;min-height:44px}
+ .avanti span{display:inline}
+ .avanti i{width:auto;height:auto;border:0}.avanti svg{width:14px;height:14px}.avanti:hover i{background:none}
+ .voce{top:calc(var(--piedi,56svh) + 1.08 * var(--gigante));max-width:none;right:var(--copy)}
+ body:not(.ink) .voce{top:var(--piedi,56svh)}
+ .voce p{font-size:clamp(14px,1.95svh,20px)}
+ .apri{margin-top:.5svh;font-size:clamp(20px,2.9svh,30px)}
+ .projects ul{left:calc(var(--copy) - 12px);right:calc(var(--copy) - 12px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 4px);gap:0;justify-content:space-between;counter-reset:n}
+ li{counter-increment:n;flex:1}
+ .no .projects ul{gap:10px 18px}.no li{flex:none}
+ li button{width:100%;min-height:48px;font-size:0;display:grid;place-items:center}
+ li button::after{content:'0' counter(n);font:500 13px/1 Mono,monospace;letter-spacing:.04em}
+ li button::before{left:50%;top:3px;margin-left:-3px;width:6px;height:6px}
+ .count.middle{display:none}
+}
+@media(max-aspect-ratio:1/1) and (max-height:700px){#indice{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-aspect-ratio:1/1) and (min-width:600px){
+ li button{font-size:16px}li button::after{content:none}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .voce p{font-size:14px}.apri{min-height:44px;font-size:18px;margin-top:0}
+ li button{min-height:44px;min-width:44px;font-size:12px}
+ li button::before{top:8px}
+ .projects ul{gap:4px;left:calc(max(var(--edge),env(safe-area-inset-left)) + 60px)}
+ .avanti{left:max(var(--edge),env(safe-area-inset-left))!important;min-width:44px;min-height:44px}
+ .count.middle{display:none}
+ #indice{display:none}
+ .avanti i{width:30px;height:30px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

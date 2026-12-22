@@ -1,17 +1,18 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" class="no">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>RocciaIndustries.com</title>
   <meta name="description" content="Roccia Industries è il mio marchio. Da SUPERPERSONA, il mio disco, nascono giochi, fragranze, gioielli e strumenti open source per fare musica.">
   <meta name="theme-color" content="#000000">
+  <script>document.documentElement.className="js"</script>
   <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=spada1">
   <link rel="apple-touch-icon" sizes="180x180" href="img/favicon.png?v=spada1">
   <link rel="manifest" href="site.webmanifest?v=spada1">
   <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/stile.css?v=corrente1">
+  <link rel="stylesheet" href="css/stile.css?v=re5">
   <script defer src="js/inchiostro.js?v=king3"></script>
   <script defer src="js/music.js?v=king3"></script>
   <script defer src="js/games.js?v=king3"></script>
@@ -19,9 +20,11 @@
   <script defer src="js/elixir.js?v=king3"></script>
   <script defer src="js/karats.js?v=king3"></script>
   <script defer src="js/materia.js?v=corrente1"></script>
-  <script defer src="js/vinile.js?v=corrente1"></script>
-  <script defer src="js/movimenti.js?v=corrente1"></script>
-  <script defer src="js/scena.js?v=corrente1"></script>
+  <script defer src="js/vinile.js?v=re5"></script>
+  <script defer src="js/movimenti.js?v=re5"></script>
+  <script defer src="js/trono.js?v=re5"></script>
+  <script defer src="js/palco.js?v=re5"></script>
+  <script defer src="js/scena.js?v=re5"></script>
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true">
@@ -30,6 +33,8 @@
   </svg>
   <div id="scena" aria-hidden="true">
     <div id="carta"></div>
+    <b id="nome"></b>
+    <canvas id="palco"></canvas>
     <canvas id="ombra"></canvas>
     <div id="trono"></div>
     <div id="vinile"></div>
@@ -69,26 +74,32 @@
     </section>
     <div class="tour">
       <section id="progetti" aria-labelledby="indice">
+        <a class="art" href="https://www.rocciamusic.com/" target="_blank" rel="noopener" draggable="false" tabindex="-1" aria-hidden="true"></a>
         <div class="projects">
-          <h2 id="indice">I miei progetti<span>.</span></h2>
+          <h2 id="indice">I miei progetti</h2>
+          <div class="voce">
+            <b class="nome" aria-hidden="true">Music</b>
+            <p>SUPERPERSONA, il mio disco. 24 tracce.</p>
+            <a class="apri" href="https://www.rocciamusic.com/" target="_blank" rel="noopener"><span>RocciaMusic.com</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <span class="annuncio" aria-live="polite"></span>
+          <button class="avanti" aria-label="Avanti: Games"><i><svg aria-hidden="true"><use href="#down"/></svg></i><span>Games</span></button>
           <ul>
-            <li style="--c:#38d953" data-caption="Ascolta SUPERPERSONA"><a href="https://www.rocciamusic.com/" target="_blank" rel="noopener">RocciaMusic.com</a></li>
-            <li style="--c:#ff3535" data-caption="Gioco in sviluppo · Cartine Roccia Blank"><a href="https://rocciagames.com/" target="_blank" rel="noopener">RocciaGames.com</a></li>
-            <li style="--c:#47bcf6" data-caption="Prova mazzi e strategie nell’arena"><a href="https://rocciacards.com/" target="_blank" rel="noopener">RocciaCards.com</a></li>
-            <li style="--c:#b287ff" data-caption="Acquista le fragranze Elixir"><a href="https://rocciaelixir.com/" target="_blank" rel="noopener">RocciaElixir.com</a></li>
-            <li style="--c:#ffd23f" data-caption="Gioielli su misura · Pezzi unici"><a href="https://rocciakarats.com/" target="_blank" rel="noopener">RocciaKarats.com</a></li>
-            <li style="--c:#ff9135" data-caption="Fanteria 01 · Studio di un’armatura"><a href="https://rocciatech.com/" target="_blank" rel="noopener">RocciaTech.com</a></li>
-            <li style="--c:#fff" data-caption="Crea musica con l’AI · Open source"><a href="https://rocciamcp.com/" target="_blank" rel="noopener">RocciaMCP.com</a></li>
+            <li data-nome="Music" data-frase="SUPERPERSONA, il mio disco. 24 tracce." data-caption="Ascolta SUPERPERSONA"><a href="https://www.rocciamusic.com/" target="_blank" rel="noopener">RocciaMusic.com</a></li>
+            <li data-nome="Games" data-frase="Un gioco in sviluppo. E le cartine Roccia Blank." data-caption="Gioco in sviluppo · Cartine Roccia Blank"><a href="https://rocciagames.com/" target="_blank" rel="noopener">RocciaGames.com</a></li>
+            <li data-nome="Cards" data-frase="Prova mazzi e strategie nell’arena." data-caption="Prova mazzi e strategie nell’arena"><a href="https://rocciacards.com/" target="_blank" rel="noopener">RocciaCards.com</a></li>
+            <li data-nome="Elixir" data-frase="Le mie fragranze. Il profumo esce dalla spada." data-caption="Scopri le fragranze Elixir"><a href="https://rocciaelixir.com/" target="_blank" rel="noopener">RocciaElixir.com</a></li>
+            <li data-nome="Karats" data-frase="Gioielli su misura. Pezzi unici." data-caption="Gioielli su misura · Pezzi unici"><a href="https://rocciakarats.com/" target="_blank" rel="noopener">RocciaKarats.com</a></li>
+            <li data-nome="Tech" data-frase="Fanteria 01. Lo studio di un’armatura." data-caption="Fanteria 01 · Studio di un’armatura"><a href="https://rocciatech.com/" target="_blank" rel="noopener">RocciaTech.com</a></li>
+            <li data-nome="MCP" data-frase="Crea musica con l’AI. Open source." data-caption="Crea musica con l’AI · Open source"><a href="https://rocciamcp.com/" target="_blank" rel="noopener">RocciaMCP.com</a></li>
           </ul>
         </div>
-        <div class="switcher" role="group" aria-label="Sfoglia le illustrazioni">
-          <button aria-label="Progetto precedente"><svg aria-hidden="true"><use href="#down"/></svg></button>
-          <button aria-label="Progetto successivo"><svg aria-hidden="true"><use href="#down"/></svg></button>
-        </div>
-        <a class="art" href="https://www.rocciamusic.com/" target="_blank" rel="noopener" aria-label="Apri Roccia Music"><span>Ascolta SUPERPERSONA</span></a>
-        <a class="next" href="#visione"><i><svg aria-hidden="true"><use href="#down"/></svg></i>Visione</a>
       </section>
     </div>
+    <section id="re" aria-labelledby="regno">
+      <h2 id="regno">Ogni regno<br>ha un Re<span>.</span></h2>
+      <a class="next" href="#visione"><i><svg aria-hidden="true"><use href="#down"/></svg></i>Visione</a>
+    </section>
     <section id="visione" aria-labelledby="futuro">
       <svg class="construction" aria-hidden="true" viewBox="0 0 120 120">
         <g fill="none" stroke="currentColor">
@@ -107,6 +118,6 @@
       <footer>© Roccia Industries</footer>
     </section>
   </main>
-  <a class="count" href="#superpersona" aria-label="Vai al disco"><b>01</b><i></i>04</a>
+  <a class="count" href="#superpersona" aria-label="Vai al disco"><b>01</b><i></i>05</a>
 </body>
 </html>
