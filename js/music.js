@@ -1,5 +1,5 @@
 // The shared deck from the SUPERPERSONA turntables on RocciaMusic.com.
-window.riMusic = ctx => {
+window.riMusic = (ctx, layer) => {
   ctx.save();
   ctx.lineJoin = 'round';
   const black = '#000', white = '#fff', green = '#38f45e', tau = Math.PI * 2;
@@ -30,6 +30,7 @@ window.riMusic = ctx => {
     line('M' + x + ' ' + (y - r) + 'v' + (r * .54), black, 1.4);
   }
 
+  if(layer===0){
   // Bevelled case and recessed plate.
   box(-96, -74, 192, 154, 5, '#141414', '#999', 1);
   box(-96, -76, 192, 151, 5, '#181818', white, 1.4);
@@ -37,6 +38,9 @@ window.riMusic = ctx => {
   line('M-90 77h42m8 0h86m9 0h35', '#777', .45);
   line('M-90 -69h13m121 0h10M-89 68h46m77 0h45', '#777', .6);
 
+  disc(-19,-5,65,black);
+  }
+  if(layer===1){
   // Strobe dots and the two reflected wedges on the pressed vinyl.
   ctx.save();
   ctx.translate(-19, -5);
@@ -75,6 +79,8 @@ window.riMusic = ctx => {
   disc(0, 0, 2.6, metal(0,0), white);
   ctx.restore();
 
+  }
+  if(layer===0){
   // Power, start/stop, speed selectors and pitch fader.
   knob(-81, -58, 7.3);
   knob(-83, 36, 4.4);
@@ -114,6 +120,8 @@ window.riMusic = ctx => {
   disc(0, 0, 7.7, metal(0,0), white);
   disc(0, 0, 4.1, black);
   ctx.restore();
+  }
+  if(layer===2){
   const arm = 'M63 -40L51 5Q50 10 45 13L28 25';
   line(arm, black, 10.5);
   line(arm, white, 5.3);
@@ -126,5 +134,6 @@ window.riMusic = ctx => {
   box(-12, -5.2, 17, 10.4, 1, '#323232', white, 1.3);
   box(-14.6, -3.1, 5.6, 6.2, .5, green);
   line('M-5 -2h6m-6 4h6M-1 5v5h6', white, 1.45);
+  }
   ctx.restore();
 };

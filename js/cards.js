@@ -1,6 +1,6 @@
 // The five-card fan in RocciaCards' hero. The artwork is drawn directly
 // into the particle mask so a standalone copy needs no external images.
-window.riCards = ctx => {
+window.riCards = (ctx, layer) => {
   ctx.save();
   ctx.lineJoin = 'round';
   const blue = '#43c6ff', red = '#ff425a', gold = '#ffcf74';
@@ -38,10 +38,7 @@ window.riCards = ctx => {
       // RocciaCards monogram and blade, with a dark keyline.
       ctx.scale(.155, .155);
       ctx.translate(-136, -127);
-      const mark = 'M49 159L78 34H135Q178 34 172 72Q168 97 144 103Q156 108 155 125Q154 148 157 159H126Q124 151 125 130Q126 115 110 115H90L80 159Z' +
-        'M96 90H120Q138 90 141 75Q143 60 128 60H103Z' +
-        'M152 179L209 120L229 110L221 132L165 192L159 186L216 125L156 183Z' +
-        'M139 173L144 171L155 190L172 200L170 205L151 195ZM143 192L149 199L134 216L127 209ZM124 210L135 220Q132 226 127 222L122 217Q119 214 124 210Z';
+      const mark = window.riMark;
       shape(mark, null, black, 26);
       shape(mark, white);
     } else {
@@ -88,6 +85,7 @@ window.riCards = ctx => {
     line('M-23 35h8m1 0h3m12 0h2m1 0h10m1 0h7', '#aaa', .65);
     ctx.restore();
   }
+  if(layer>=-2 && layer<=2){card(layer);ctx.restore();return}
   // Two flowing ribbons pass behind the fan and catch the lower edges.
   ctx.save();
   ctx.rotate(-.30);
@@ -97,7 +95,7 @@ window.riCards = ctx => {
   line('M-96 -8C-78 -57 54 -73 90 -28', red, 1.15);
   shape('M97 0C97 -26 62 -51 34 -50C72 -42 93 -14 91 0Z', cyanSilk);
   ctx.restore();
-  [-2, 2, -1, 1, 0].forEach(card);
+
   ctx.save();
   ctx.rotate(-.30);
   shape('M-97 0C-95 40 -16 58 46 41C-21 54 -91 32 -92 0Z', redSilk);

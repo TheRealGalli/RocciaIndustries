@@ -13,13 +13,13 @@ svg{display:block;width:1em;height:1em;fill:none;stroke:currentColor;stroke-widt
 ::selection{background:var(--accent);color:white}
 :focus-visible{outline:2px solid #ec4343;outline-offset:5px}
 #scena{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:#000}
-#carta{position:absolute;inset:0;background:linear-gradient(to right,#fff 79%,#000 89%);will-change:transform;display:none}
+#carta{position:absolute;inset:0;background:linear-gradient(to right,#fff 78%,#000 89%);will-change:transform;display:none}
 .ink #carta{display:block}
 #ombra{position:relative;display:block;width:100%;height:100%}
-#trono,#re{position:absolute;height:auto;transform:translate(-50%,-50%)}
-#trono{left:64%;top:51%;width:min(17vw,24svh);display:none}
-#re{left:26%;top:50%;width:min(36vw,55svh);mix-blend-mode:screen;opacity:0}
-.ink #trono{display:block}
+#trono,#firma{position:absolute;height:auto;transform:translate(-50%,-50%)}
+#trono{left:64%;top:51%;width:min(16vw,22svh);aspect-ratio:158/262.5}
+#firma{left:26%;top:50%;width:min(30vw,46svh);aspect-ratio:1}
+
 header{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(16px,4vw,48px);min-height:53px;background:#000;color:#f5f1ec;border-bottom:1px solid #252525}
 .brand{display:flex;align-items:center;gap:10px;font:900 18px/1.2 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;white-space:nowrap;min-height:44px}
 .brand img{width:32px;height:32px;object-fit:contain;background:white}
@@ -33,9 +33,8 @@ header{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;j
 .contact svg,li a svg{transition:transform .25s}
 .contact:hover svg,li a:hover svg{transform:translate(3px,-3px)}
 section{position:relative;height:100vh;height:100svh;min-height:580px;isolation:isolate}
-#inizio{color:#090909;background:white url(../img/ombra.webp) right center/auto 100% no-repeat}
+#inizio{color:#090909;background:white}
 .ink #inizio{background:transparent}
-body:not(.ink) #visione{background:#000 url(../img/cavaliere.webp) 12% center/min(36vw,55svh) auto no-repeat}
 .intro,.projects,.statement{position:absolute;left:var(--copy);top:50%;transform:translateY(-50%)}
 h1,h2{font:400 min(10.75vw,18.3svh)/1.01 var(--title);text-transform:uppercase;letter-spacing:-.025em}
 h1{margin-left:-.027em}
@@ -82,7 +81,7 @@ footer{color:#bbb}
  .intro{top:17%;transform:none}
  h1{font-size:min(17vw,10.6svh)}
  .intro p{font-size:clamp(15px,3.9vw,22px);margin-top:1.8svh}
- #trono{top:67%;left:48%;width:min(41vw,20svh)}
+ #trono{top:67%;left:48%;width:min(37vw,18svh)}
  .next{gap:11px}
  .next i{width:38px;height:38px}
  .count{gap:10px}
@@ -96,8 +95,7 @@ footer{color:#bbb}
  .art{left:50%;top:22.5%;width:min(21svh,51vw)}
  .art span{white-space:nowrap;top:102%;font-size:var(--small)}
  #progetti .next{display:none}
- #re{top:25%;left:50%;width:min(52vw,26svh)}
- body:not(.ink) #visione{background-position:center max(55px,9svh);background-size:auto 25svh}
+ #firma{top:25%;left:50%;width:min(44vw,24svh)}
  .statement{top:42%;transform:none;left:var(--copy);right:var(--copy)}
  .statement h2{font-size:min(12vw,6.6svh);margin-bottom:2.1svh}
  .statement p{font-size:clamp(14px,1.88svh,20px);line-height:1.45;margin-bottom:.75em}
@@ -117,11 +115,7 @@ footer{color:#bbb}
 .count.end{font-size:0}
 .art canvas{width:100%;height:auto}
 body:not(.ink) #progetti{background:#000}
-body:not(.ink) #re{display:none}
-body:not(.ink) #inizio{background-size:auto 100%}
-@media(max-aspect-ratio:1/1){
- body:not(.ink) #inizio{background-size:95% 65%;background-position:right bottom}
-}
+
 @media(max-height:520px) and (orientation:landscape){
  #progetti .next{display:none}
  .count.middle{display:none}
@@ -145,7 +139,7 @@ body:not(.ink) #inizio{background-size:auto 100%}
  .statement{top:37%}
  .statement p{line-height:1.4;margin-bottom:.6em}
  .statement h2{margin-bottom:1.6svh}
- #re{top:22%;width:21svh}
+ #firma{top:22%;width:21svh}
 }
 @media(max-aspect-ratio:1/1) and (max-width:355px){
  #visione{min-height:690px}
@@ -199,16 +193,15 @@ section .art{pointer-events:auto}
  .statement p{font-size:clamp(11px,1.9vw,14px)}
 }
 
-
 /* The document scrolls normally. When there is space, only the artwork and type stay pinned. */
 .pinned :is(.intro,.projects,.art,.statement,footer,.next){position:fixed;will-change:opacity}
 .pinned section[inert]{visibility:hidden}
 @media(min-aspect-ratio:1001/1000){
- .intro,.statement,.projects,#trono,#re{top:calc(50% + 24px)}
+ .intro,.statement,.projects,#trono,#firma{top:calc(50% + 24px)}
  .art{top:calc(47% + 26px);width:min(46vw,68svh)}
 }
 @media(max-aspect-ratio:1/1){
- #carta{background:linear-gradient(156deg,white 59%,transparent 68%),linear-gradient(to right,white 74%, black 91%)}
+ #carta{background:linear-gradient(156deg,white 59%,transparent 68%),linear-gradient(to right,white 72%,black 90%)}
  .art{top:calc(16svh + 36px);width:min(24svh,64vw)}
  .projects{top:39.5svh}
  .art span{top:100%}
@@ -232,9 +225,8 @@ section .art{pointer-events:auto}
 @media(orientation:landscape) and (max-height:520px){#indice{font-size:7.6svh}}
 .ink .art canvas,body:not(.ink) #ombra{display:none}
 
-@media(max-aspect-ratio:1/1) and (max-height:690px){
- body:not(.ink) #visione{background-size:auto 23svh}
-}
-@media(min-aspect-ratio:1/1) and (max-aspect-ratio:5/4){
- body:not(.ink) #inizio{background-size:47% 100%}
-}
+#firma,#trono{visibility:hidden}
+.print{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ink .print{display:none}
+.art canvas.print{height:100%}
+#carta::before{content:'';position:absolute;inset:0 calc(100% - 1px) 0 -48%;background:white}
