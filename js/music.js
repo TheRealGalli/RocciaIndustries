@@ -38,47 +38,10 @@ window.riMusic = (ctx, layer) => {
   line('M-90 77h42m8 0h86m9 0h35', '#777', .45);
   line('M-90 -69h13m121 0h10M-89 68h46m77 0h45', '#777', .6);
 
-  disc(-19,-5,65,black);
-  }
-  if(layer===1){
-  // Strobe dots and the two reflected wedges on the pressed vinyl.
-  ctx.save();
-  ctx.translate(-19, -5);
-  disc(0, 0, 66, black, '#aaa', 1);
-  disc(0, 0, 64.5, metal(0,0));
-  disc(0, 0, 63.1, black);
-  for (let i = 0; i < 180; i++) {
-    ctx.rotate(tau / 180);
-    ctx.fillStyle = i % 5 ? '#aaa' : white;
-    ctx.fillRect(-.63, -62.55, 1.26, 1.45);
-  }
-  disc(0, 0, 59.6, black, white, 1.05);
-  const gloss = ctx.createConicGradient(.69, 0, 0);
-  for (let j = 0; j <= 100; j++) {
-    const a = j * tau / 100;
-    const v = Math.round(78 + 177 * Math.cos(a) ** 14 + 57 * Math.sin(a) ** 22);
-    gloss.addColorStop(j / 100, 'rgb(' + [v, v, v] + ')');
-  }
-  for (let i = 0; i < 39; i++) {
-    const r = 21.6 + i * .94;
-    const band = i % 8 === 6;
-    if (i % 8 === 7) continue;
-    disc(0, 0, r, null, band ? '#aaa' : gloss, band ? .45 : .48 + .16 * Math.sin(i * 5));
-  }
-  disc(0, 0, 58.2, null, '#aaa');
-  disc(0, 0, 19.8, null, '#888');
-  disc(0, 0, 17.6, '#28bd49', green, 1.2);
-  disc(0, 0, 14.8, null, '#063910', .95);
-  for (let i = 0; i < 44; i++) {
-    ctx.rotate(tau / 44);
-    const h = 2.7 + 1.9 * Math.sin(i * 2.2);
-    ctx.fillStyle = green;
-    ctx.fillRect(-.57, -10 - h * .5, 1.14, h);
-  }
-  disc(0, 0, 5.2, black);
-  disc(0, 0, 2.6, metal(0,0), white);
-  ctx.restore();
-
+  disc(-19,-5,66,black,'#ddd',1);
+  disc(-19,-5,64,black,'#777',1);
+  disc(-19,-5,60,black,'#555',.6);
+  disc(-19,-5,2,white);
   }
   if(layer===0){
   // Power, start/stop, speed selectors and pitch fader.

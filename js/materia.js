@@ -16,6 +16,7 @@ window.riClouds = function(){
   ctx.scale(side/200,side/200);ctx.translate(100,100);
   const cdf=new Float32Array(side*side);
   const clouds=[],builders=[];
+  const chassisCount=13200;
   let points=[],part=0;
   function put(x,y,z,c,u=0,v=0){points.push(x,y,z,c,part,rand(),u,v)}
   // Create each project independently so the first frame only needs the throne.
@@ -55,8 +56,8 @@ window.riClouds = function(){
     }
   });
   builders.push(()=>{
-    stencil(riMusic,0,13200,()=>-.034);
-    stencil(riMusic,1,28500,()=>.008);
+    stencil(riMusic,0,chassisCount,()=>-.034);
+    // The single rotating record is drawn separately between chassis and arm.
     stencil(riMusic,2,3300,()=>.042);
   });
   builders.push(()=>{
@@ -135,7 +136,7 @@ window.riClouds = function(){
     // The R and sword are cut from a regular field of type.
     const mark=new Path2D(riMark);
     const sword=new Path2D(riMark.slice(riMark.indexOf("M152")));
-    ctx.resetTransform();
+    ctx.save();ctx.resetTransform();
     const n=155;
     part=0;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -143,7 +144,16 @@ window.riClouds = function(){
       const letter=ctx.isPointInPath(mark,256*x,256*y,'evenodd');
       put(x-.5,y-.5,letter?.022:0,letter?0:0xffffff,ctx.isPointInPath(sword,256*x,256*y,'evenodd')?1:0,j);
     }
+    ctx.restore();
   });
   builders.push(()=>riVinyl(put,rand));
-  return {getCloud,glyphs,count:builders.length};
+  builders.push(()=>{
+    // Two streams around the seat, a quieter layer at floor level and the rising bank.
+    for(const layer of [0,1,2]){
+      part=layer;
+      const n=[6100,12800,18500][layer];
+      for(let j=0;j<n;j++)put((j+rand())/n,rand(),rand(),0,rand(),rand());
+    }
+  });
+  return {getCloud,glyphs,chassisCount,count:builders.length};
 };

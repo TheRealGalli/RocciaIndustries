@@ -101,7 +101,7 @@
     target=pinned ? clamp((pos-.015)/.965)+clamp((pos-1.10)/.82)+clamp((pos-2.11)/.86) : pos;
     invalidate();
   }
-  let drift=0;
+  let spin=0;
   function update(p){
     if(p===painted)return;
     painted=p;
@@ -116,6 +116,7 @@
       count.classList.toggle('middle',i===2 || i===1);
       sections.forEach((section,j)=>section.inert=pinned && j!==i);
     }
+    if(pinned && p<1.38 && selected!==0)select(0);
     count.style.setProperty('--read',(p+1)/sections.length);
     const fade=(el,v)=>{
       el.style.opacity=pinned?v:'';
@@ -134,13 +135,10 @@
     fade(list,showList);
     list.style.setProperty('--enter',pinned?showList:1);
     fade(art,showArt);fade(controls,showArt);
-    fade(statement,ease((p-2.52)/.25));
-    fade(guides,ease((p-2.51)/.24));
+    fade(statement,ease((p-2.69)/.22));
+    fade(guides,ease((p-2.72)/.21));
     prompts.forEach((link,j)=>fade(link,1-ease(Math.abs(p-j)/.24)));
-    // Both layers use the same travelling boundary. Leave the far edge white on zoom.
-    drift=.39*(portrait.matches?ease((p-.065)/.30):ease((p-.068)/.352))-1.48*ease((p-.45)/.455);
-    if(portrait.matches)sheet.style.setProperty('--veil',1-ease((p-.25)/.11));
-    sheet.style.transform='translate3d('+(100*drift)+'%,0,0)';
+    sheet.style.setProperty('--shore',(115-142*ease((p-.28)/.56))+'%');
   }
   function invalidate(){if(!request)request=requestAnimationFrame(frame)}
   function frame(ms){
@@ -149,16 +147,18 @@
     const dt=Math.max(.001,Math.min(.085,(ms-then)/1000));
     clock+=dt;then=ms;
     const gap=target-progress;
-    const maxStep=dt*(progress<.95 && target<=1.05?1.10:3.6);
+    const maxStep=dt*(Math.abs(gap)>1.05?3.6:1.16);
     progress=(!pinned||Math.abs(gap)<.0004)?target:
       progress+Math.sign(gap)*Math.min(maxStep,Math.abs(gap)*(1-Math.exp(-dt*14)));
+    spin+=dt*2.35*ease((progress-1.66)/.28);
+    if(spin>Math.PI)spin-=2*Math.PI;
     update(progress);
     if(!scene)return;
     scene(pinned?progress:1,pinned?clock:0,pinned?ease((clock-change)/.54):1);
     if(pinned)invalidate();
   }
 
-  const {getCloud,glyphs,count:cloudCount}=riClouds();
+  const {getCloud,glyphs,chassisCount,count:cloudCount}=riClouds();
   // Motion off or WebGL unavailable: typeset stills from the same point sets.
   function compactView(){
     const prints=sections.map((section,i)=>{
@@ -207,7 +207,20 @@
               if(portrait.matches && v<.32*h)continue;
             }
           }else{
-            if(k===1){u*=.77;v*=.77}
+            if(k===1){
+              // In the static view the same pressing sits beneath the pickup.
+              if(part===2 && lastPart!==2){
+                lastPart=2;
+                const disc=getCloud(9);
+                ctx.save();ctx.font='bold '+Math.max(1.25,side*.004)+'px Mono';
+                for(let l=0;l<disc.length;l+=8){
+                  ctx.fillStyle='#'+disc[l+3].toString(16).padStart(6,'0');
+                  ctx.fillText(glyphs[3+Math.floor(disc[l+5]*13)],x+side*.77*(-.095+disc[l]*.310/.469),y+side*.77*(-.025+disc[l+1]*.310/.469));
+                }
+                ctx.restore();
+              }
+              u*=.77;v*=.77
+            }
             if(k===4 && part===1)continue;
             if(k===5){
               if(part===2)continue;
@@ -221,7 +234,7 @@
               v=z+.165*edge*Math.sin(5.5*u);
               u=.445*u+pts[j+1];
             }
-            if(k===9 && pts[j+6]===band)c=0xff1624;
+            if(k===9 && pts[j+6]===band)c=0x38d953;
             if(k===7){
               const theta=u*5.6+Math.floor(z*3)*2.094+v*.49,r=.46*u;
               u=r*Math.cos(theta);v=.6*r*Math.sin(theta)-u*.3;
@@ -261,7 +274,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc={};
-    for(const key of ['box','t','p','age','dpr','mobile','mode','res','drift','chapter','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
+    for(const key of ['box','t','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','chapter','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
     const chars=document.createElement('canvas');chars.width=1024;chars.height=64;
     const ctx=chars.getContext('2d');
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ctx.strokeStyle='#fff';
@@ -300,6 +313,26 @@
     requestAnimationFrame(()=>idle(warm));
     const attrs=['a','b'].map(key=>gl.getAttribLocation(program,key));
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
+    // Pair each die cell with one permanent star. Excess stars trail away.
+    const mark=gl.getAttribLocation(program,'mark');
+    let destinations;
+    function assignStars(){
+      if(!destinations){
+        const die=getCloud(8), count=getCloud(7).length/8;
+        const out=new Float32Array(count*4);
+        for(let i=0;i<count;i++){
+          const j=i*8%die.length;
+          out.set(die.subarray(j,j+3),4*i);
+          out[4*i+3]=i*8>=die.length?3:die[j+3]?2:die[j+6];
+        }
+        destinations=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,destinations);
+        gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER,destinations);
+      gl.enableVertexAttribArray(mark);
+      gl.vertexAttribPointer(mark,4,gl.FLOAT,false,16,0);
+    }
     const hand=new Float32Array(20);
     function deal(age){
       const step=age/1.94;
@@ -321,7 +354,7 @@
     }
     let previousBoxes,tx=0,ty=0;
     gl.clearColor(0,0,0,0);
-    function draw(index,amount,age){
+    function draw(index,amount,age,first=0,n){
       const k=index+1;
       if(amount<=0)return;
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer(k));
@@ -329,40 +362,61 @@
       gl.vertexAttribPointer(attrs[1],4,gl.FLOAT,false,32,16);
       gl.uniform1f(loc.mode,index);gl.uniform1f(loc.amount,amount);
       gl.uniform1f(loc.age,age);
-      gl.uniform4fv(loc.box,boxes[index<0?0:index===7?2:index===8?3:1]);
+      gl.uniform4fv(loc.box,boxes[index<0 || index===9?0:index===8?3:1]);
       if(index===2)deal(age);
-      gl.drawArrays(gl.POINTS,0,getCloud(k).length/8);
+      if(index===6)assignStars();
+      gl.drawArrays(gl.POINTS,first,n??getCloud(k).length/8);
+      if(index===6)gl.disableVertexAttribArray(mark);
     }
-    let entered=0,lastProject=-1,oldAge=0,signedAt=-1;
+    function project(index,opacity,age){
+      if(opacity<=0)return;
+      if(index===0){
+        // Draw in physical order, including during a backwards scroll.
+        const base=chassisCount;
+        draw(0,opacity,age,0,base);
+        draw(8,opacity,age);
+        draw(0,opacity,age,base,getCloud(1).length/8-base);
+      }else draw(index,opacity,age);
+    }
+    let entered=0,lastProject=-1,oldAge=0,signedAt=null;
     return (p,time,f)=>{
       if(!pinned){compact();return}
       if(previousBoxes!==boxes){
         previousBoxes=boxes;
         gl.viewport(0,0,canvas.width,canvas.height);
+        gl.uniform4fv(loc.deck,boxes[1]);
+        gl.uniform4fv(loc.seal,boxes[2]);
         gl.uniform2f(loc.res,width,height);
         gl.uniform1f(loc.dpr,scale);gl.uniform1f(loc.mobile,portrait.matches?1:0);
       }
       tx+=.085*((mouse[0]<0?0:mouse[0]/width-.5)-tx);
       ty+=.085*((mouse[1]<0?0:mouse[1]/height-.5)-ty);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(loc.drift,drift);
+      gl.uniform1f(loc.spin,spin*ease((p-1.1)/.56));
+      if(p<2.25)signedAt=null;
+      else if(signedAt===null)signedAt=time;
+      gl.uniform1f(loc.sealAge,signedAt===null?0:time-signedAt);
       gl.uniform2f(loc.tilt,tx,ty);
       gl.uniform1f(loc.t,time);
       gl.uniform1f(loc.chapter,p);
       gl.uniform1f(loc.band,band);
       gl.uniform1f(loc.p,p<1?p:Math.max(1,p-1));
-      if(p<.92)draw(-1,1,time);
-      if(p>.585 && p<1.72)draw(8,1,time);
-      if(p>1.41 && p<2.72){
-        const entrance=ease((p-1.41)/.46);
+      if(p<.8){draw(-1,1,time);draw(9,1,time)}
+      if(p>.42 && p<1.1)draw(8,1,time);
+      if(p>=1.1){
+        const bridge=ease((p-2.08)/.28);
         if(selected!==lastProject){oldAge=time-entered;entered=time;lastProject=selected}
-        if(previous>=0 && f<1)draw(previous,(1-f)*entrance,oldAge+time-entered);
-        draw(selected,f*entrance,time-entered);
+        const age=time-entered;
+        // Returning from another project brings the player back before it lifts.
+        const mix=ease((p-1.43)/.34);
+        const current=mix*f*(1-bridge),last=mix*(1-f)*(1-bridge);
+        const deck=1-mix+(selected===0?current:0)+(previous===0?last:0);
+        if(deck>0)project(0,deck,age);
+        if(previous>0 && previous!==6 && last>0)project(previous,last,oldAge+age);
+        if(selected>0 && selected!==6 && current>0)project(selected,current,age);
+        const stars=bridge+(selected===6?current:0)+(previous===6?last:0);
+        if(stars>0)draw(6,stars,selected===6?age:previous===6 && last>0?oldAge+age:0);
       }else lastProject=-1;
-      if(p>2.14){
-        if(signedAt<0)signedAt=time;
-        draw(7,1,time-signedAt);
-      }else signedAt=-1;
     };
   }
   canvas.addEventListener('webglcontextlost',event=>{

@@ -4,7 +4,9 @@ window.riVertex = `
 precision highp float;
 attribute vec4 a,b;
 uniform vec2 res, tilt;
-uniform float drift,chapter,band;
+uniform float spin,chapter,band,sealAge;
+uniform vec4 deck,seal;
+attribute vec4 mark;
 uniform vec4 box, hand[5];
 uniform float p,t,age,dpr,mobile,mode,amount;
 varying vec4 tint;
@@ -42,70 +44,104 @@ vec2 current(vec2 q,float depth,float surge){
   return q;
 }
 
-void printMaster(){
-  float v=a.y/1350.,dy=2.*v-1.,x=(a.x-540.)/mix(615.,515.,mobile);
-  float zoom=smoothstep(.035,.485,p);
-  float turn=smoothstep(.45,.905,p);
-  float surge=sin(turn*pi);
-  float side=min(res.x,res.y);
-  float depth=b.y-.5;
-  float front=mix(.82,.77,mobile)+drift;
-  vec2 center=vec2(res.x*.5,res.y*.5+25.);
+// The backrest and feet never leave their printed coordinates. Air comes
+// in from the right, falls down the back and curls out along the floor.
+void haze(){
+  float u=a.x, seed=b.y, depth=a.z, h=res.y, w=res.x;
+  vec2 foot=box.xy+box.z*vec2(.34,.817);
+  float sweep=smoothstep(.035,.38,p);
+  float rise=smoothstep(.28,.84,p);
+  float roll=t*.52+depth*1.7;
+  float width=min(w,h);
+  float size=clamp(.0046*width,2.4,5.6)*(.65+.76*depth);
+  float alpha=0.;
   vec2 pos;
-  float opacity=b.w,size;
+  if(b.x<.5){
+    // Parametric fall with slow recirculation behind the backrest.
+    float life=fract(u+t*(.078+.024*depth));
+    float bend=smoothstep(.0,.45,life);
+    float fall=life*life;
+    float spread=.044+.11*fall+.13*(1.-bend);
+    vec2 axis=mix(box.xy+vec2(.48,-.29)*box.z,foot,fall);
+    pos=axis+box.z*vec2(.23*(1.-fall)+.37*(1.-bend),-.15*(1.-bend));
+    pos.x+=box.z*(spread*(a.y+b.z-1.)+.052*sin(11.*life+roll)-.15*sweep);
+    pos.y+=box.z*(.13*(b.w-.5)+.07*sin(8.*life+roll));
+    alpha=(.32+.52*sweep)*smoothstep(.0,.16,life)*(1.-smoothstep(.82,1.,life));
+  }else if(b.x<1.5){
+    float life=fract(u+t*(.046+.036*depth));
+    float side=step(.73,b.w);
+    float reach=mix(foot.x,w-foot.x,side)+.05*w;
+    float travel=pow(life,1.26);
+    float x=travel*reach*(2.*side-1.);
+    float spread=smoothstep(.0,.42,life);
+    float level=mix(foot.y,h*(.97-.095*depth),spread);
+    level+=width*.035*sin(6.*life-roll)*spread;
+    vec2 q=vec2(x/width,(a.y+b.z-1.)*(.073+.105*spread+.07*sweep));
+    float phase=13.*q.x+roll;
+    q.y+=spread*(.025*sin(phase)+.014*cos(phase*1.73-2.*roll)+.011*sin(phase*3.+roll));
+    q.x+=spread*.032*sin(q.y*32.+roll+phase*.28);
+    q=eddy(q,vec2(-.22+.04*sin(roll),-.04),.088,1.8);
+    q=eddy(q,vec2(-.50+.06*cos(roll),-.03),.11,-1.62);
+    pos=vec2(foot.x,level)+width*q;
+    float reachFade=1.-smoothstep(.17,1.,life);
+    alpha=smoothstep(.0,.15,life)*(.14+.33*reachFade+.44*sweep);
+    // Keep the entry link legible until the visitor starts scrolling.
+    float clearLink=1.-smoothstep(.0,.14,p);
+    float lane=1.-smoothstep(.30,.60,pos.x/w);
+    alpha*=1.-.91*lane*clearLink*smoothstep(.8,.88,pos.y/h);
+    alpha*=mix(.52,1.,smoothstep(.0,.28,p))+.13*sin(17.*life-roll);
+    alpha*=1.-smoothstep(.87,1.,life);
+    size*=1.+.42*spread;
+  }else{
+    // Character cloud ahead of the black floor. Delayed waves travel
+    // outwards from the contact point, merging behind the leading edge.
+    float x=u*1.10-.05;
+    float lead=abs(x-foot.x/w);
+    float clock=roll*1.4+rise*6.;
+    float wave=.049*sin(x*12.+clock)+.022*cos(x*21.-clock)+.012*sin(x*43.+roll);
+    float shore=1.15-1.42*rise;
+    vec2 q=vec2((x-.5)*w/width,(a.y+b.w-1.)*.15);
+    q.y+=.018*sin(19.*q.x+roll+q.y*13.);
+    q.x+=.029*sin(q.y*30.+clock+q.x*6.);
+    q=eddy(q,vec2(.12-.22*rise,-.04),.14,2.);
+    q=eddy(q,vec2(-.26+.13*rise,-.025),.113,-1.95);
+    pos=vec2(.5*w,(shore+wave+.11*(lead-.33))*h)+width*q;
+    alpha=smoothstep(.02,.19,rise)*(.36+.60*seed);
+    size*=1.3;
+  }
+  alpha*=1.-smoothstep(.60,.8,p);
+  glyph=3.+floor(seed*13.);
+  place(pos,size,alpha,vec3(0.));
+}
+void printMaster(){
+  vec2 pos;
+  float size,opacity=b.w;
   glyph=b.z;
   if(b.x<.5){
+    float v=a.y/1350.,dy=2.*v-1.,x=(a.x-540.)/mix(615.,515.,mobile);
+    float side=min(res.x,res.y);
+    float contact=smoothstep(.015,.265,p);
+    float surge=smoothstep(.20,.62,p);
     pos=vec2(box.x+x*(res.x-box.x),(v*1.19-.095)*res.y);
-    pos.y+=(box.y-.5*res.y)*(1.-abs(dy))*(1.-smoothstep(.26,.41,p));
-    float veil=mobile*(1.-smoothstep(.25,.36,p));
+    pos.y+=(box.y-.5*res.y)*(1.-abs(dy));
+    float veil=mobile*(1.-smoothstep(.20,.43,p));
     pos.x+=box.z*mix(.36,.43,mobile)*(1.-x*.62)+veil*res.x*.58*smoothstep(.1,.53,-dy);
-
-    vec2 root=vec2(box.x+box.z*.50,box.y);
-    float tether=length((pos-root)/side);
-    float freedom=mix(smoothstep(.025,.25,tether),1.,smoothstep(.20,.48,p));
-    vec2 q=(pos-vec2((front-drift)*res.x,.5*res.y))/side;
-    // The ink is tied to the chair at rest. The advancing tide frees the
-    // foremost layer, which rolls over the lettering before the body arrives.
-    // A quieter layer fills the lee of each vortex. Preserve a little of
-    // the master density there so the paper never shows through as a stripe.
-    float skin=smoothstep(.04,.44,depth);
-    vec2 shift=(current(q,depth,surge)-q)*(1.-.84*skin)*(1.-.64*smoothstep(.30,.49,abs(q.y)));
-    pos+=side*shift*freedom*(.72+.43*surge);
-    float edge=box.x+box.z*(.405+.14*smoothstep(.04,.31,-dy));
-    opacity*=mix(smoothstep(edge-box.z*.06,edge+box.z*.24,pos.x),1.,smoothstep(.32,.54,abs(dy)));
+    vec2 q=(pos-vec2(mix(.82,.77,mobile)*res.x,.5*res.y))/side;
+    float skin=smoothstep(.04,.44,b.y-.5);
+    float tether=length((pos-box.xy-vec2(.5*box.z,0.))/side);
+    pos+=side*(current(q,b.y-.5,surge)-q)*(.72-.57*skin)*smoothstep(.025,.25,tether);
+    float edge=box.x+box.z*(.39+.14*smoothstep(.04,.31,-dy));
+    pos.x-=side*(.09*contact+.14*surge)*(1.-skin);
+    opacity*=mix(smoothstep(edge-box.z*.06,edge+box.z*.24,pos.x),1.,max(smoothstep(.32,.54,abs(dy)),contact));
     opacity*=1.-veil*.96*smoothstep(.32,.54,-dy);
-    opacity=mix(opacity,b.w,smoothstep(.25,.53,p));
-    // Keep an airy seam between the back and the rising plume on narrow phones.
-    opacity*=1.-veil*(1.-smoothstep(edge-.025*side,edge+.04*side,pos.x));
-    float curl=sin(9.*v+t*.45+4.*shift.y);
-    pos.x+=res.x*(drift-surge*(.070+.061*curl+.094*depth)*(1.-skin));
     pos.x+=res.x*skin*(.05+.016*cos(t*.81+23.*v));
-    pos.x-=side*(1.-skin)*.095*smoothstep(.30,.49,p)*(1.-turn);
-    pos.y+=surge*side*.045*sin(v*18.+t*.73+depth);
-    size=clamp((res.y+res.x)*.00155,2.4,6.)*(.92+.75*b.w)*(.99+.35*skin+.36*surge+.23*smoothstep(.32,.54,abs(q.y)));
-    opacity*=1.-smoothstep(.855,.92,p);
+    size=clamp((res.y+res.x)*.00155,2.4,6.)*(.92+.75*b.w)*(.99+.35*skin+.36*surge);
   }else{
-    // Track the volute of the armrest. Opening geometry and the close-up
-    // use exactly the same glyph index and position in the print matrix.
     float unit=box.z/158.;
-    float target=mix(clamp(res.x/120.,8.5,15.),clamp(res.x/48.,7.,12.),mobile);
-    float mag=unit*pow(target/unit,zoom);
-    vec2 focus=mix(vec2(524.,674.25),vec2(mix(522.,494.,mobile),699.),zoom);
-    // Give the title room during the first half of the zoom.
-    float settle=smoothstep(.225,.485,p);
-    vec2 offset=mix(vec2(.095*res.x,0.),vec2(0.,.115*res.y),mobile);
-    pos=mix(box.xy+offset*smoothstep(.05,.29,p),center,settle)+(a.xy-focus)*mag;
-    size=max(2.2,mag*mix(1.94,1.49,zoom));
-    if(p>.45){
-      vec2 q=(pos-vec2(front*res.x,.5*res.y))/side;
-      float caught=smoothstep(-.32,.08,q.x+.067*sin(9.*q.y+t*.45)+.10*depth);
-      float lift=surge*caught;
-      pos+=side*lift*(current(q,depth,surge)-q-vec2(.15+.07*depth,.1*depth));
-      size=mix(size,3.+b.y,lift);
-      opacity*=1.-smoothstep(.66,.87,p);
-    }
+    pos=box.xy+(a.xy-vec2(524.,674.25))*unit;
+    size=max(2.2,unit*1.94);
   }
-  place(pos,size,opacity,vec3(0.));
+  place(pos,size,opacity*(1.-smoothstep(.68,.8,p)),vec3(0.));
 }
 vec3 brand(float i){
   if(i<1.)return vec3(1.);
@@ -117,36 +153,43 @@ vec3 brand(float i){
   if(i<7.)return vec3(1.,.44,.09);
   return vec3(1.,.93,.71);
 }
-void signature(){
-  float entry=smoothstep(1.16,1.83,p);
-  float hue=mod(age/2.5,8.);
+// Each star owns a specific point of the die. No second logo appears
+// under the stars. Their orbits wind down as the pigment changes.
+void constellation(vec3 q,vec3 color,float alpha,float size){
+  float x=smoothstep(2.26,2.91,chapter);
+  float flight=smoothstep(.0,1.,x);
+  float r=length(q.xy);
+  float gather=smoothstep(.0,.79,x-.18*(.45*a.x+.55*b.y));
+  float heat=sin(pi*gather);
+  float hue=mod(sealAge/2.5,8.);
   float phase=fract(hue);
-  vec3 c=brand(floor(hue));
-  float wave=.7*a.x+.3*a.y;
-  c=mix(c,brand(mod(floor(hue)+1.,8.)),smoothstep(.62+.23*wave,.86+.23*wave,phase));
-  float show=smoothstep(.0,.48,entry-.51*(wave+.5));
-  vec3 q=a.xyz;
-  float build=1.-smoothstep(.15,.985,entry);
-  float row=(b.w-77.)/77.;
-  q.x+=build*(.28*sin(18.*row)+.24*row);
-  q.y*=1.-build*.89;
-  q.z+=.024*sin(q.y*5.+t)*sin(q.x*4.-t*.7)+.11*(1.-show);
-  q.xz=rot(.09*sin(t*.71)+tilt.x*.1)*q.xz;
-  q.yz=rot(.055*cos(t*.62)+tilt.y*.08)*q.yz;
-  q.xy/=1.-q.z*.38;
-  q.y+=(1.-show)*.08;
-  vec2 origin=mix(vec2(res.x*.37,res.y*.5),box.xy,entry);
-  float glint=pulse(10.*(q.x+q.y*.34+.83*sin(t*.74)));
-  if(a.w==0.)c=vec3(.014+.035*glint);
-  else c+=.25*glint;
-  // Trace only the sword when the signature settles.
-  if(b.z>.5){
-    float slash=mod(age,5.);
-    float shine=pulse((q.x-q.y+1.35-slash*1.17)*5.);
-    c+=shine*vec3(1.,.15,.12);
-  }
-  glyph=3.+floor(b.y*13.);
-  place(origin+box.z*q.xy,max(1.6,box.z*.0122),show,c);
+  float wave=.7*mark.x+.3*mark.y;
+  vec3 pigment=mix(brand(floor(hue)),brand(mod(floor(hue)+1.,8.)),
+    smoothstep(.62+.23*wave,.86+.23*wave,phase));
+  vec3 stamp=mark.xyz;
+  stamp.z+=.024*sin(stamp.y*5.+t)*sin(stamp.x*4.-t*.7);
+  stamp.xz=rot(.09*sin(t*.71)+tilt.x*.1)*stamp.xz;
+  stamp.yz=rot(.055*cos(t*.62)+tilt.y*.08)*stamp.yz;
+  stamp.xy/=1.-stamp.z*.38;
+  float glint=pulse(10.*(stamp.x+stamp.y*.34+.83*sin(t*.74)));
+  if(mark.w<.5)pigment=vec3(.014+.035*glint);
+  else if(mark.w<1.5){
+    float shine=pulse((stamp.x-stamp.y+1.35-mod(sealAge,5.)*1.17)*5.);
+    pigment=vec3(.014+.035*glint)+shine*vec3(1.,.15,.12);
+  }else pigment+=.25*glint;
+  vec2 orbit=rot((1.45+3.*r)*gather)*q.xy/(1.-q.z*.31);
+  vec2 center=mix(deck.xy,seal.xy,flight);
+  center.y-=heat*.058*res.y*(1.-mobile);
+  vec2 pos=center+mix(orbit*deck.z,stamp.xy*seal.z,gather);
+  pos+=heat*seal.z*.085*vec2(cos(b.y*6.28),sin(b.y*6.28));
+  float dye=smoothstep(.06,.91,gather+.09*wave);
+  color=mix(color,vec3(1.,.59,.23),.52*heat);
+  color=mix(color,pigment,dye);
+  size=mix(size*(.99+.22*q.z),max(1.6,seal.z*.0122),gather);
+  alpha=mix(alpha,1.,gather);
+  if(mark.w>2.5)alpha*=1.-smoothstep(.26,.94,gather);
+  glyph=mix(glyph,3.+floor(b.y*13.),gather);
+  place(pos,size,alpha*amount,color);
 }
 vec3 cut(vec3 q,float spin,float tip){
   q.xz=rot(spin)*q.xz;
@@ -251,26 +294,18 @@ void signalLine(inout vec3 q,inout vec3 color,inout float alpha,inout float size
 }
 ${window.riVinylGL}
 void main(){
+  if(mode>8.5){haze();return;}
   if(mode>7.5){vinyl();return;}
   if(mode<-.5){printMaster();return;}
-  if(mode>6.5){signature();return;}
+
   float id=b.x,seed=b.y;
   vec3 q=a.xyz,color=rgb(a.w);
   float size=clamp(box.z*.0076,1.43,6.),alpha=.96;
   glyph=2.+floor(seed*14.);
   float yaw=.155*sin(t*.8)+tilt.x*.23;
   float pitch=.088*cos(t*.76)+tilt.y*.15;
-  if(mode<.5){
-    if(id==1.){
-      vec2 hub=vec2(-.095,-.025);
-      q.xy=hub+rot(t*3.49)*(q.xy-hub);
-      color*=.81+.4*pow(abs(cos(atan(q.y-hub.y,q.x-hub.x)-.53)),8.);
-    }else if(id==2.){
-      vec2 pivot=vec2(.315,-.2);
-      q.xy=pivot+rot(.079*(1.-cos(.89*t)))*(q.xy-pivot);
-    }
-    q*=.77;pitch-=.26;size*=.82;
-  }else if(mode<1.5){
+  if(mode<.5){turntable();return;}
+  if(mode<1.5){
     float sail=clamp((200.*q.x+2.-.2*(200.*q.y+72.))/51.,0.,1.);
     if(color.r>color.g+.01 && q.y<-.17){
       float wave=t*3.5-7.5*sail+q.y*5.;
@@ -342,7 +377,11 @@ void main(){
   else if(mode<5.5){
     signalLine(q,color,alpha,size);
     yaw=0.;pitch=0.;
-  }else{sky(q,color,alpha,size);yaw=0.;pitch=0.;}
+  }else{
+    sky(q,color,alpha,size);
+    constellation(q,color,alpha,size);
+    return;
+  }
   q.xz=rot(yaw)*q.xz;q.yz=rot(pitch)*q.yz;
   q.xy/=1.-q.z*.31;
   float arrive=smoothstep(.64,.94,p),leave=smoothstep(1.17,1.68,p);

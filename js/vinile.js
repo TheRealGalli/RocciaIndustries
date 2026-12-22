@@ -45,24 +45,47 @@ window.riVinyl = function(put,rand){
       if(radius>.151 || radius<.009)continue;
       const white=ctx.isPointInPath(mark,109+x*955,134+y*955,'evenodd');
       const rim=Math.abs(radius-.141)<.0017;
-      put(x,y,.002,white?0xfffbf3:rim?0x93000b:0xff1523,white?-4:-3,rim?.55:1);
+      put(x,y,.002,white?0x42ff67:rim?0x2ccc52:0x06240f,white?-4:-3,rim?.55:1);
     }
   }
   cut(.009,44,.002,-1,.8,0xaaaaaa);
 };
 
 window.riVinylGL = `
+// Shared projection. The spindle, record and pickup stay registered in 3D.
+vec2 machine(vec3 q){
+  q*=.77;
+  q.xz=rot(.155*sin(t*.8)+tilt.x*.23)*q.xz;
+  q.yz=rot(.088*cos(t*.76)+tilt.y*.15-.26)*q.yz;
+  return deck.xy+q.xy*deck.z/(1.-q.z*.31);
+}
+void turntable(){
+  vec3 q=a.xyz;
+  if(b.x==2.){
+    vec2 pivot=vec2(.315,-.2);
+    float contact=smoothstep(1.76,1.98,chapter);
+    float arm=mix(-.56,.079*(1.-cos(.89*t)),contact);
+    q.xy=pivot+rot(arm)*(q.xy-pivot);
+    q.z+=.048*(1.-contact);
+  }
+  float arrive=smoothstep(1.21,1.66,chapter);
+  float reveal=smoothstep(.0,.64,arrive-.33*(.5-q.y));
+  q.y+=.36*(1.-arrive);
+  q.z-=.18*(1.-arrive);
+  glyph=2.+floor(b.y*14.);
+  place(machine(q),clamp(deck.z*.00623,1.28,5.),.96*amount*reveal,rgb(a.w));
+}
 void vinyl(){
   float track=b.z,depth=b.w,seed=b.y;
   float r=length(a.xy);
-  float load=smoothstep(track<=-3.?.585:.645,.97,chapter);
-  float depart=smoothstep(1.15,1.72,chapter);
+  float load=smoothstep(track<=-3.?.42:.49,.97,chapter);
+  float land=smoothstep(1.10,1.83,chapter);
   float travel=1.-smoothstep(.0,.79,load-.21*(r+seed*.5));
-  float spin=t*.53;
+  float settle=smoothstep(1.44,1.83,chapter);
   // The cut rotates beneath the light. The label settles into reading position.
-  float angle=track<=-3.?.065*sin(t*.78):spin;
+  float angle=spin+(track<=-3.?.065*sin(t*.78)*(1.-land):.53*sin(t));
   vec3 q=a.xyz;
-  q.xy=rot(angle+depart*depart*3.4-travel*(2.5+seed*1.6+r*3.))*q.xy;
+  q.xy=rot(angle+.32*sin(land*pi)-travel*(2.5+seed*1.6+r*3.))*q.xy;
   q.xy*=1.+travel*(.75+seed*.58);
   q.y+=travel*(.17*sin(seed*19.+r*28.)-.07);
   float slant=.58+.24*sin(t*.67)+tilt.x*.43;
@@ -76,9 +99,9 @@ void vinyl(){
   if(track>0.){
     float fleck=.75+.25*seed;
     ink=vec3(.94,.965,1.)*depth*fleck*(.105+foil);
-    float highlight=pulse((track-band)*2.1);
+    float highlight=pulse((track-band)*2.1)*(1.-smoothstep(1.1,1.5,chapter));
     float playhead=pow(max(0.,dot(rad,vec2(cos(t*1.84),sin(t*1.84)))),18.);
-    ink=mix(ink,vec3(1.,.026,.067)*(.72+.36*depth)+playhead*vec3(.34,.48,.30),highlight);
+    ink=mix(ink,vec3(.17,1.,.32)*(.72+.36*depth)+playhead*vec3(.34,.48,.30),highlight);
     size*=1.+highlight*(.38+.35*playhead);
   }else if(track<=-3.){
     ink*=depth*(.87+.13*seed+.07*sin(8.*q.x-4.*q.y+t));
@@ -89,11 +112,19 @@ void vinyl(){
   }else{
     ink=vec3(.94,.96,1.)*(.46+foil)*depth;
   }
-  q.yz=rot(-.26+.09*sin(t*.66)+tilt.y*.27+.46*travel-.79*depart)*q.yz;
+  // The press lifts, passes above the rim, then descends on the spindle.
+  vec3 mounted=vec3(vec2(-.095,-.025)+q.xy*(.310/.469),.009+q.z);
+  mounted.z+=.16*(1.-settle);
+  vec2 spindle=machine(mounted);
+  q.yz=rot(-.26+.09*sin(t*.66)+tilt.y*.27+.46*travel)*q.yz;
   q.xz=rot(.14*cos(t*.64)-tilt.x*.28+.35*travel)*q.xz;
-  q.xy*=(1.-.60*depart)/(1.-q.z*.29);
+  vec2 pos=mix(box.xy+q.xy*box.z/(1.-q.z*.29),spindle,land);
+  pos.y-=deck.z*.159*sin(land*pi);
   glyph=3.+floor(seed*13.);
-  opacity*=smoothstep(.0,.43,load-.20*seed)*(1.-smoothstep(.33+.19*seed,1.,depart));
-  place(box.xy+q.xy*box.z,size,opacity,ink);
+  opacity*=smoothstep(.0,.33,load-.15*seed);
+  size=mix(size,max(1.14,deck.z*.00395),land);
+  float flash=sin(load*pi)*smoothstep(.0,.44,load);
+  ink+=flash*(.24+.32*seed)*vec3(.62,1.,.72);
+  place(pos,size,opacity*amount,ink);
 }
 `;
