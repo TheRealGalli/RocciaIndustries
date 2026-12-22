@@ -155,5 +155,44 @@ window.riClouds = function(){
       for(let j=0;j<n;j++)put((j+rand())/n,rand(),rand(),0,rand(),rand());
     }
   });
-  return {getCloud,glyphs,chassisCount,count:builders.length};
+  // Pair every groove with a real fog glyph once. All three haze layers
+  // participate, then sample the side plume evenly, skipping the chair.
+  // Keep short runs together so neighbouring specks travel in filaments.
+  function pressClouds(){
+    const plate=getCloud(9).slice(),side=getCloud(0),haze=getCloud(10);
+    const targets={0:new Float32Array(side.length),10:new Float32Array(haze.length)};
+    const count=plate.length/8,required=count-haze.length/8;
+    let available=0;
+    for(let i=4;i<side.length;i+=8)if(!side[i])available++;
+    if(required<0 || required>available)throw Error('Insufficient ink for vinyl');
+    const run=48,blocks=Math.ceil(count/run);
+    const order=Array.from({length:blocks},(_,i)=>i);
+    // Shuffle locally so lazy loading another scene cannot change the path.
+    let state=491;
+    for(let i=blocks-1;i>0;i--){
+      state=(Math.imul(state,1664525)+1013904223)>>>0;
+      const j=Math.floor((i+1)*state/4294967296);
+      [order[i],order[j]]=[order[j],order[i]];
+    }
+    let block=0,offset=0;
+    function bind(dest,i,code){
+      const j=8*(run*order[block]+offset);
+      plate[j+4]=code;
+      for(let k=0;k<8;k++)dest[i+k]=plate[j+k];
+      // The material ID (field 6) is nonzero only for assigned points.
+      if(++offset===run || j+8===plate.length){offset=0;block++}
+    }
+    for(let i=0;i<haze.length;i+=8)bind(targets[10],i,3+Math.floor(haze[i+5]*13));
+    let balance=0;
+    for(let i=0;i<side.length;i+=8){
+      if(side[i+4])continue;
+      balance+=required;
+      if(balance>=available){
+        bind(targets[0],i,side[i+6]);
+        balance-=available;
+      }
+    }
+    return {plate,targets};
+  }
+  return {getCloud,pressClouds,glyphs,chassisCount,count:builders.length};
 };

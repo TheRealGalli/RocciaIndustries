@@ -82,7 +82,7 @@ h2 span{color:var(--accent)}
 .tracks .chosen,.tracks .chosen b,.tracks .chosen svg,.discLink svg,.discLink:hover span{color:#38d953}
 .tracks svg,li a svg{width:.74em;height:.74em;stroke-width:1.6}
 /* The extra scroll distance belongs to the project list, not the closing scene. */
-.tour::after{content:"";display:block;height:calc(var(--steps,0) * clamp(280px,60svh,720px))}
+.tour::after{content:"";display:block;height:calc(var(--steps,0) * clamp(250px,52svh,640px))}
 .tour #progetti{position:sticky;top:0}
 .projects{width:38vw}
 #indice{font-size:min(5.85vw,10svh);white-space:nowrap}

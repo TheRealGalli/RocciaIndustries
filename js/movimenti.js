@@ -6,7 +6,8 @@ attribute vec4 a,b;
 uniform vec2 res, tilt;
 uniform float spin,chapter,band,sealAge;
 uniform vec4 deck,seal;
-attribute vec4 mark;
+attribute vec4 mark,discPoint,discFinish;
+uniform vec4 recordBox;
 uniform vec4 box, hand[5];
 uniform float p,t,age,dpr,mobile,mode,amount;
 varying vec4 tint;
@@ -44,13 +45,23 @@ vec2 current(vec2 q,float depth,float surge){
   return q;
 }
 
+void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha);
+void liftInk(vec2 pos,float size,float alpha){
+  if(chapter<=.38 || discFinish.z==0.){
+    place(pos,size,alpha*(1.-smoothstep(.59,.77,chapter)),vec3(0.));
+    return;
+  }
+  vinyl(discPoint,discFinish,pos,size,alpha);
+}
+
 // The backrest and feet never leave their printed coordinates. Air comes
 // in from the right, falls down the back and curls out along the floor.
 void haze(){
   float u=a.x, seed=b.y, depth=a.z, h=res.y, w=res.x;
   vec2 foot=box.xy+box.z*vec2(.34,.817);
   float sweep=smoothstep(.035,.38,p);
-  float rise=smoothstep(.28,.84,p);
+  // Let the wave curl inward before it can escape above the viewport.
+  float rise=smoothstep(.28,.84,min(p,.54));
   float roll=t*.52+depth*1.7;
   float width=min(w,h);
   float size=clamp(.0046*width,2.4,5.6)*(.65+.76*depth);
@@ -109,9 +120,8 @@ void haze(){
     alpha=smoothstep(.02,.19,rise)*(.36+.60*seed);
     size*=1.3;
   }
-  alpha*=1.-smoothstep(.60,.8,p);
   glyph=3.+floor(seed*13.);
-  place(pos,size,alpha,vec3(0.));
+  liftInk(pos,size,alpha);
 }
 void printMaster(){
   vec2 pos;
@@ -141,7 +151,7 @@ void printMaster(){
     pos=box.xy+(a.xy-vec2(524.,674.25))*unit;
     size=max(2.2,unit*1.94);
   }
-  place(pos,size,opacity*(1.-smoothstep(.68,.8,p)),vec3(0.));
+  liftInk(pos,size,opacity);
 }
 vec3 brand(float i){
   if(i<1.)return vec3(1.);
@@ -297,7 +307,7 @@ void signalLine(inout vec3 q,inout vec3 color,inout float alpha,inout float size
 ${window.riVinylGL}
 void main(){
   if(mode>8.5){haze();return;}
-  if(mode>7.5){vinyl();return;}
+  if(mode>7.5){glyph=b.x;vinyl(a,b,vec2(0.),0.,0.);return;}
   if(mode<-.5){printMaster();return;}
 
   float id=b.x,seed=b.y;

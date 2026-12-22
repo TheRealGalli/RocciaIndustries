@@ -34,6 +34,7 @@
     art.style.setProperty('--c',row.style.getPropertyValue('--c'));
     art.querySelector('span').textContent=row.dataset.caption;
     change=previous<0?-2:clock;
+    blendTime=Math.max(.095,.21/(1+.38*Math.abs(target-progress)));
     invalidate();
   }
   const arrow='<svg aria-hidden="true"><use href="#arrow"/></svg>';
@@ -130,7 +131,7 @@
       +projectPos+clamp((closing-.11)/.86) : introPos+discPos+projectPos+closing;
     invalidate();
   }
-  let spin=0;
+  let spin=0,blendTime=.2;
   // Hold chapter 03 while the scroll position advances through the seven works.
   function chapter(position){
     return Math.min(2,position)+Math.max(0,position-2-(stride?stops:0));
@@ -191,20 +192,23 @@
     const dt=Math.max(.001,Math.min(.085,(ms-then)/1000));
     clock+=dt;then=ms;
     const gap=target-progress;
-    // A long fling still crosses every stop. No wheel or touch event is blocked.
-    const maxStep=dt*(progress>=2 && progress<=2+stops?1.65:1.16);
+    // Keep fine wheel motion damped and catch up proportionally on a fling.
+    // Even on a slow frame cross at most one project per update.
+    const touring=progress>=2 && progress<=2+stops;
+    const speed=(touring?3.2:1.95)+6*Math.max(0,Math.abs(gap)-.45);
+    const maxStep=Math.min(.94,dt*speed);
     progress=(!pinned||Math.abs(gap)<.0004)?target:
-      progress+Math.sign(gap)*Math.min(maxStep,Math.abs(gap)*(1-Math.exp(-dt*14)));
+      progress+Math.sign(gap)*Math.min(maxStep,Math.abs(gap)*(1-Math.exp(-dt*25)));
     const p=chapter(progress);
     spin+=dt*2.35*ease((p-1.66)/.28);
     if(spin>Math.PI)spin-=2*Math.PI;
     update(progress);
     if(!scene)return;
-    scene(pinned?p:1,pinned?clock:0,pinned?ease((clock-change)/.34):1);
+    scene(pinned?p:1,pinned?clock:0,pinned?ease((clock-change)/blendTime):1);
     if(pinned)invalidate();
   }
 
-  const {getCloud,glyphs,chassisCount,count:cloudCount}=riClouds();
+  const {getCloud,pressClouds,glyphs,chassisCount,count:cloudCount}=riClouds();
   // Motion off or WebGL unavailable: typeset stills from the same point sets.
   function compactView(){
     const prints=sections.map((section,i)=>{
@@ -321,7 +325,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc={};
-    for(const key of ['box','t','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','chapter','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
+    for(const key of ['box','t','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','recordBox','chapter','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
     const chars=document.createElement('canvas');chars.width=1024;chars.height=64;
     const ctx=chars.getContext('2d');
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ctx.strokeStyle='#fff';
@@ -342,20 +346,29 @@
     typeset();
     if(!document.fonts.check('bold 56px Mono'))document.fonts.load('bold 56px Mono').then(typeset,()=>{});
     const buffers=[];
-    function buffer(k){
-      if(buffers[k])return buffers[k];
-      const points=getCloud(k);
+    const targetBuffers=[];
+    const destinationsForInk=['discPoint','discFinish'].map(key=>gl.getAttribLocation(program,key));
+    function upload(points){
       const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
       gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
-      return buffers[k]=buf;
+      return buf;
+    }
+    function buffer(k){
+      if(buffers[k])return buffers[k];
+      if(k===9){
+        const {plate,targets}=pressClouds();
+        for(const layer of [0,10])targetBuffers[layer]=upload(targets[layer]);
+        return buffers[k]=upload(plate);
+      }
+      return buffers[k]=upload(getCloud(k));
     }
     // Only the master is needed for first paint. Prepare the other buffers between frames.
-    let upcoming=1;
+    const queue=[9,...Array.from({length:cloudCount-2},(_,i)=>i+1).filter(k=>k!==9)];
     const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:500}):setTimeout(fn,85);
     function warm(){
       if(canvas.hidden || reduce.matches)return;
-      buffer(upcoming++);
-      if(upcoming<cloudCount)idle(warm);
+      buffer(queue.shift());
+      if(queue.length)idle(warm);
     }
     requestAnimationFrame(()=>idle(warm));
     const attrs=['a','b'].map(key=>gl.getAttribLocation(program,key));
@@ -412,8 +425,17 @@
       gl.uniform4fv(loc.box,boxes[index<0 || index===9?0:index===8?3:1]);
       if(index===2)deal(age);
       if(index===6)assignStars();
+      const pressing=index===9 || index===-1;
+      if(pressing && targetBuffers[k]){
+        gl.bindBuffer(gl.ARRAY_BUFFER,targetBuffers[k]);
+        for(let i=0;i<2;i++){
+          gl.enableVertexAttribArray(destinationsForInk[i]);
+          gl.vertexAttribPointer(destinationsForInk[i],4,gl.FLOAT,false,32,i*16);
+        }
+      }
       gl.drawArrays(gl.POINTS,first,n??getCloud(k).length/8);
       if(index===6)gl.disableVertexAttribArray(mark);
+      if(pressing)for(const attr of destinationsForInk)gl.disableVertexAttribArray(attr);
     }
     function project(index,opacity,age){
       if(opacity<=0)return;
@@ -433,6 +455,7 @@
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.uniform4fv(loc.deck,boxes[1]);
         gl.uniform4fv(loc.seal,boxes[2]);
+        gl.uniform4fv(loc.recordBox,boxes[3]);
         gl.uniform2f(loc.res,width,height);
         gl.uniform1f(loc.dpr,scale);gl.uniform1f(loc.mobile,portrait.matches?1:0);
       }
@@ -448,8 +471,10 @@
       gl.uniform1f(loc.chapter,p);
       gl.uniform1f(loc.band,band);
       gl.uniform1f(loc.p,p<1?p:Math.max(1,p-1));
-      if(p<.8){draw(-1,1,time);draw(9,1,time)}
-      if(p>.42 && p<1.1)draw(8,1,time);
+      if(p<.97){
+        if(p>.34)buffer(9);
+        draw(-1,1,time);draw(9,1,time);
+      }else if(p<1.1)draw(8,1,time);
       if(p>=1.1){
         const bridge=ease((p-2.08)/.28);
         if(selected!==lastProject){oldAge=time-entered;entered=time;lastProject=selected}
