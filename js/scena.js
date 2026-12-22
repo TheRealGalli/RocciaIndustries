@@ -280,6 +280,7 @@
               v=z+.165*edge*Math.sin(5.5*u);
               u=.445*u+pts[j+1];
             }
+            if(k===8)c=c?0x141414:0xffffff;
             if(k===9 && pts[j+6]===band)c=0x38d953;
             if(k===7){
               const theta=u*5.6+Math.floor(z*3)*2.094+v*.49,r=.46*u;

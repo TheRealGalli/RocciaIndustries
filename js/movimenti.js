@@ -172,11 +172,13 @@ void constellation(vec3 q,vec3 color,float alpha,float size){
   stamp.yz=rot(.055*cos(t*.62)+tilt.y*.08)*stamp.yz;
   stamp.xy/=1.-stamp.z*.38;
   float glint=pulse(10.*(stamp.x+stamp.y*.34+.83*sin(t*.74)));
-  if(mark.w<.5)pigment=vec3(.014+.035*glint);
+  // White monogram and blade on black. The project colours catch the rim.
+  float rim=smoothstep(.479,.497,max(abs(mark.x),abs(mark.y)));
+  if(mark.w<.5)pigment=vec3(.98+.02*glint);
   else if(mark.w<1.5){
     float shine=pulse((stamp.x-stamp.y+1.35-mod(sealAge,5.)*1.17)*5.);
-    pigment=vec3(.014+.035*glint)+shine*vec3(1.,.15,.12);
-  }else pigment+=.25*glint;
+    pigment=vec3(.89+.11*shine);
+  }else pigment=vec3(.036+.045*glint)+pigment*(.035+.45*rim)*(.55+.45*glint);
   vec2 orbit=rot((1.45+3.*r)*gather)*q.xy/(1.-q.z*.31);
   vec2 center=mix(deck.xy,seal.xy,flight);
   center.y-=heat*.058*res.y*(1.-mobile);
