@@ -54,7 +54,7 @@
     open.firstElementChild.textContent=new URL(link.href).hostname.replace(/^www\./,'').replace(/^roccia(.)/,(_,c)=>'Roccia'+c.toUpperCase()).replace('RocciaMcp','RocciaMCP');
     open.setAttribute('aria-label',link.getAttribute('aria-label')||'Apri '+link.textContent);
     phrase.textContent=row.dataset.frase;
-    const then=index<stops?items[index+1].dataset.nome:'Il Re';
+    const then=index<stops?items[index+1].dataset.nome:'Super King';
     $('.avanti span').textContent=then;$('.avanti').setAttribute('aria-label','Avanti: '+then);
     for(const el of names){
       el.textContent=row.dataset.nome;
@@ -209,7 +209,7 @@
       active=i;
       if(i===0)release();
       count.firstElementChild.textContent='0'+(i+1);
-      count.setAttribute('aria-label','Vai a '+['Inizio','Superpersona','I miei progetti','Ogni regno ha un Re','Visione'][next]);
+      count.setAttribute('aria-label','Vai a '+['Inizio','Superpersona','I miei progetti','Ogni Super regno ha un Super King','Visione'][next]);
       count.href='#'+sections[next].id;
       count.classList.toggle('end',i===4);
       count.classList.toggle('middle',i===2 || i===1);

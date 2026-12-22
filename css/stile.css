@@ -204,7 +204,7 @@ li.active button::before{transform:none}
 .art .print{top:-7%;left:-35%;width:170%;height:128%}
 
 /* Il re. Stessa misura della hero, colori rovesciati. */
-#regno{position:absolute;left:var(--copy);top:var(--center);transform:translateY(-50%);font-size:min(9.4vw,16.5svh);margin-left:-.02em}
+#regno{position:absolute;left:var(--copy);top:var(--center);transform:translateY(-50%);font-size:min(8.7vw,16.5svh);margin-left:-.02em}
 
 @media(max-aspect-ratio:1/1){
  #regno{top:calc(var(--piedi,56svh) + 3svh);transform:none;font-size:min(17vw,10.4svh)}
