@@ -9,7 +9,9 @@ uniform vec4 deck,seal;
 attribute vec4 mark,discPoint,discFinish;
 uniform vec4 recordBox;
 uniform vec4 box, hand[5];
-uniform float p,t,age,dpr,mobile,mode,amount;
+// air è il tempo della nebbia: si ferma quando le lettere prendono il volo,
+// così nessuna salta da un punto all'altro a metà strada.
+uniform float p,t,air,age,dpr,mobile,mode,amount;
 varying vec4 tint;
 varying float glyph;
 const float pi=3.14159265;
@@ -34,7 +36,7 @@ vec2 eddy(vec2 q,vec2 origin,float radius,float strength){
   return origin+radius*rot(strength*exp(-dot(d,d)))*d;
 }
 vec2 current(vec2 q,float depth,float surge){
-  float clock=t*.48+depth*(.64+.16*sin(.68*t));
+  float clock=air*.48+depth*(.64+.16*sin(.68*air));
   float lift=q.y+clock*.13;
   // Alternating shear and curl. Work in square coordinates to keep the rolls
   // round at all aspect ratios, including portrait screens.
@@ -67,14 +69,14 @@ void haze(){
   float sweep=smoothstep(.035,.38,p);
   // Let the wave curl inward before it can escape above the viewport.
   float rise=smoothstep(.28,.84,min(p,.54));
-  float roll=t*.52+depth*1.7;
+  float roll=air*.52+depth*1.7;
   float width=min(w,h);
   float size=clamp(.0046*width,2.4,5.6)*(.65+.76*depth);
   float alpha=0.;
   vec2 pos;
   if(b.x<.5){
     // Parametric fall with slow recirculation behind the backrest.
-    float life=fract(u+t*(.078+.024*depth));
+    float life=fract(u+air*(.078+.024*depth));
     float bend=smoothstep(.0,.45,life);
     float fall=life*life;
     float spread=.044+.11*fall+.13*(1.-bend);
@@ -84,7 +86,7 @@ void haze(){
     pos.y+=box.z*(.13*(b.w-.5)+.07*sin(8.*life+roll));
     alpha=(.32+.52*sweep)*smoothstep(.0,.16,life)*(1.-smoothstep(.82,1.,life));
   }else if(b.x<1.5){
-    float life=fract(u+t*(.046+.036*depth));
+    float life=fract(u+air*(.046+.036*depth));
     float side=step(.73,b.w);
     float reach=mix(foot.x,w-foot.x,side)+.05*w;
     float travel=pow(life,1.26);
@@ -149,7 +151,7 @@ void printMaster(){
     pos.x-=side*(.09*contact+.14*surge)*(1.-skin);
     opacity*=mix(smoothstep(edge-box.z*.06,edge+box.z*.24,pos.x),1.,max(smoothstep(.32,.54,abs(dy)),contact));
     opacity*=1.-veil*.96*smoothstep(.32,.54,-dy);
-    pos.x+=res.x*skin*(.05+.016*cos(t*.81+23.*v));
+    pos.x+=res.x*skin*(.05+.016*cos(air*.81+23.*v));
     size=clamp((res.y+res.x)*.00155,2.4,6.)*(.92+.75*b.w)*(.99+.35*skin+.36*surge);
   }else{
     float unit=box.z/158.;

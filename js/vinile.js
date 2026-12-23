@@ -78,16 +78,36 @@ void turntable(){
 void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   float track=finish.z,depth=finish.w,seed=finish.y;
   float r=length(point.xy);
-  float load=smoothstep(track<=-3.?.47:.51,.97,chapter);
   float land=smoothstep(1.10,1.83,chapter);
-  float travel=1.-smoothstep(.0,.79,load-.21*(r+seed*.5));
   float settle=smoothstep(1.44,1.83,chapter);
   // The cut rotates beneath the light. The label settles into reading position.
   float angle=spin+(track<=-3.?.065*sin(t*.78)*(1.-land):.53*sin(t));
   vec3 q=point.xyz;
-  q.xy=rot(angle+.32*sin(land*pi)-travel*(2.5+seed*1.6+r*3.))*q.xy;
-  q.xy*=1.+travel*(.75+seed*.58);
-  q.y+=travel*(.17*sin(seed*19.+r*28.)-.07);
+  float flying=1.-step(1.,chapter),fall=1.,ribbon=1.,phase=1.,near=0.;
+  if(flying>.5){
+    // Il volo. Ogni lettera lascia la nebbia, entra nel vortice attorno al
+    // disco e scende sul suo posto: prima l'etichetta, poi un solco dopo
+    // l'altro fino al bordo. Tutto dipende dallo scroll, nei due versi.
+    phase=chapter-.045*seed-.045*clamp(.74-source.x/res.x,0.,1.);
+    ribbon=smoothstep(.43,.65,phase);
+    float start=.555+.30*min(1.,r/.469)+.025*seed;
+    fall=smoothstep(start,start+.105,chapter);
+    float sweep=smoothstep(start-.13,start+.105,chapter);
+    float home=atan(point.y,point.x);
+    vec2 d=source-recordBox.xy;
+    float from=atan(d.y,d.x);
+    // Si gira sempre nello stesso senso: meno di un giro fino al solco.
+    float gap=mod(from-home,2.*pi)-2.*pi;
+    float around=home+gap*(1.-sweep)-.95*(1.-ribbon);
+    float hash=fract(seed*57.31);
+    near=smoothstep(.90,1.,hash)*(1.-fall);
+    float wave=.68*sin(3.*from+t*.52+seed*2.)+.32*sin(7.*from-t*.71);
+    // Il vortice si stringe man mano che i solchi si riempiono.
+    float ring=(.485+.16*hash+.042*wave)*(1.-.14*smoothstep(.66,.92,phase));
+    q.xy=mix(ring,r,fall)*vec2(cos(around),sin(around));
+    q.z+=(1.-fall)*(.10*sin(2.*from+t*.6)+.26*(hash-.4)+.42*near)+.10*sin(pi*fall);
+  }
+  q.xy=rot(angle+.32*sin(land*pi))*q.xy;
   float slant=.58+.24*sin(t*.67)+tilt.x*.43;
   vec2 rad=rot(slant)*normalize(q.xy);
   float beam=pow(abs(rad.x),19.);
@@ -118,39 +138,24 @@ void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   vec3 mounted=vec3(vec2(-.095,-.025)+q.xy*(.310/.469),.009+q.z);
   mounted.z+=.16*(1.-settle);
   vec2 spindle=machine(mounted);
-  q.yz=rot(-.26+.09*sin(t*.66)+tilt.y*.27+.46*travel)*q.yz;
-  q.xz=rot(.14*cos(t*.64)-tilt.x*.28+.35*travel)*q.xz;
+  q.yz=rot(-.26+.09*sin(t*.66)+tilt.y*.27)*q.yz;
+  q.xz=rot(.14*cos(t*.64)-tilt.x*.28)*q.xz;
   vec2 pos=mix(recordBox.xy+q.xy*recordBox.z/(1.-q.z*.29),spindle,land);
   pos.y-=deck.z*.159*sin(land*pi);
 
   size=mix(size,max(1.14,deck.z*.00395),land);
-  if(chapter<.97){
-    // Colour travels from the foot of the throne along the darkening edge.
-    // A speck lights up where it already is, then follows a curved path inward.
-    float delay=.052*seed+.048*clamp(.74-source.x/res.x,0.,1.);
-    float phase=chapter-delay;
-    float ignite=smoothstep(.39,.54,phase);
-    float gather=smoothstep(.49,.81,phase);
-    float settleInk=smoothstep(.64,.86,phase);
-    vec2 d=source-recordBox.xy;
-    // Curl the bank towards the spindle in staggered ribbons. On a
-    // portrait screen keep the long climb within the width of the glass.
-    float ribbon=smoothstep(.49,.68,phase);
-    float cut=smoothstep(.63,.83,phase);
-    float turn=ribbon*(1.12+.40*sin(4.5*r+1.5*seed));
-    float radius=length(d)/recordBox.z;
-    vec2 radial=d/max(1.,length(d));
-    float winding=.68*sin(11.*radius+t*.52)+.23*sin(21.*radius-t*.71);
-    float ring=.23+.74*r+.085*winding+.12*seed;
-    vec2 orbit=rot(turn+radius*.53+winding*.25)*radial*ring;
-    vec2 hub=mix(recordBox.xy,vec2(res.x*.5,res.y*.48),mobile*.55*(1.-cut));
-    vec2 cloud=mix(source,hub+recordBox.z*orbit,ribbon);
-    pos=mix(cloud,pos,cut);
+  if(flying>.5){
+    // On a portrait screen keep the long climb within the width of the glass.
+    pos+=(vec2(res.x*.5,res.y*.48)-recordBox.xy)*mobile*.13*(1.-fall);
+    pos=mix(source,pos,ribbon);
     float light=.30+.55*seed+.15*sin(t*1.35+point.x*19.+point.y*7.);
     vec3 green=mix(vec3(.045,.65,.205),vec3(.35,1.,.51),light*light)*light;
-    ink=mix(ignite*green,ink,settleInk);
-    size=mix(diameter,size,gather)*(1.-.25*mobile*sin(gather*pi));
-    opacity=mix(alpha,opacity,smoothstep(.46,.79,phase));
+    green=mix(green,vec3(.62,1.,.70),.75*near);
+    // Toccando il solco la lettera ha un lampo, poi prende l'argento del disco.
+    ink=mix(smoothstep(.39,.54,phase)*green,ink,smoothstep(.62,1.,fall));
+    ink+=vec3(.20,.62,.30)*pulse((fall-.82)*8.)*(1.-smoothstep(.86,1.,fall))*(.35+.65*seed);
+    size=mix(diameter*mix(1.,mix(1.12,.92,mobile)+1.7*near,ribbon),size,fall);
+    opacity=mix(alpha,opacity,ribbon);
   }
   place(pos,size,opacity*amount,ink);
 }

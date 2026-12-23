@@ -10,7 +10,7 @@
   const tracks=[...document.querySelectorAll('.tracks a')];
   const tour=$('.tour'),motto=$('#regno');
   const stops=items.length-1;
-  let band=9,stride=0,exitY=0,endY=0;
+  let band=9,stride=0,exitY=0,endY=0,velocity=0,air=0;
   const prompts=[...document.querySelectorAll('.next,footer')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-aspect-ratio:1/1)');
@@ -89,7 +89,7 @@
     $('.annuncio').textContent='Roccia '+items[index].dataset.nome+'. '+items[index].dataset.frase;
     if(stride){
       scrollTo({top:screen[2]+index*stride,behavior:'instant'});
-      progress=target=2+index;
+      progress=target=2+index;velocity=0;
       update(progress);
     }else select(index);
   }
@@ -152,6 +152,8 @@
     const fits=sections.every(el=>el.offsetHeight<=innerHeight+1);
     const wasPinned=pinned;
     pinned=!!scene && !canvas.hidden && !reduce.matches && fits;
+    // Lo spazio di scroll del volo serve solo se la scena è animata.
+    document.documentElement.style.setProperty('--volo',pinned?'':'0px');
     tour.style.setProperty('--steps',fits?stops:0);
     document.body.classList.toggle('pinned',pinned);
     document.body.classList.toggle('ink',pinned);
@@ -166,7 +168,7 @@
     });
     active=painted=-1;
     onScroll();
-    if(!wasPinned || !pinned)progress=target;
+    if(!wasPinned || !pinned){progress=target;velocity=0}
     update(progress);
   }
   function sizeStage(){
@@ -225,7 +227,7 @@
     const titleOut=ease((p-.18)/.16);
     fade(intro,1-titleOut);
     intro.style.translate=pinned ? (portrait.matches?'0 '+(-titleOut*3)+'svh':(-titleOut*3)+'vw 0') : '';
-    const story=ease((p-.76)/.19)*(1-ease((p-1.10)/.30));
+    const story=ease((p-.81)/.17)*(1-ease((p-1.10)/.30));
     fade(record,story);
     fade(disc,story);
     record.style.translate=pinned?((1-story)*-3)+'vw 0':'';
@@ -240,21 +242,32 @@
     prompts.forEach(link=>fade(link,1-ease(Math.abs(p-sections.indexOf(link.closest('section')))/.24)));
     sheet.style.setProperty('--shore',(115-142*ease((p-.28)/.56))+'%');
   }
+  // Una molla smorzata: la velocità non ha mai gradini, né con la rotella né
+  // con uno strappo. Nel volo ha un tetto, così le lettere si vedono viaggiare.
+  function follow(dt){
+    const gap=target-progress,far=Math.abs(gap);
+    if(!pinned || far<.0004 && Math.abs(velocity)<.02){progress=target;velocity=0;return}
+    const flying=progress<1,touring=progress>=2 && progress<=2+stops;
+    const top=flying ? 1.35-.73*ease((progress-.28)/.16)+5*Math.max(0,far-.95)
+      : (touring?3.2:1.95)+6*Math.max(0,far-.45);
+    const soft=flying?.15:.10,w=2/soft,x=w*dt,fade=1/(1+x+.48*x*x+.235*x*x*x);
+    const reach=top*soft,lead=Math.min(reach,Math.max(-reach,-gap));
+    const push=(velocity+w*lead)*dt;
+    velocity=(velocity-w*push)*fade;
+    // Even on a slow frame cross at most one project per update.
+    const step=Math.min(.94,Math.max(-.94,(lead+push)*fade-lead));
+    if(Math.sign(step)===Math.sign(gap) && Math.abs(step)>=far){progress=target;velocity=0}
+    else progress+=step;
+  }
   function invalidate(){if(!request)request=requestAnimationFrame(frame)}
   function frame(ms){
     request=0;
     if(document.hidden)return;
     const dt=Math.max(.001,Math.min(.085,(ms-then)/1000));
     clock+=dt;then=ms;
-    const gap=target-progress;
-    // Keep fine wheel motion damped and catch up proportionally on a fling.
-    // Even on a slow frame cross at most one project per update.
-    const touring=progress>=2 && progress<=2+stops;
-    const speed=(touring?3.2:1.95)+6*Math.max(0,Math.abs(gap)-.45);
-    const maxStep=Math.min(.94,dt*speed);
-    progress=(!pinned||Math.abs(gap)<.0004)?target:
-      progress+Math.sign(gap)*Math.min(maxStep,Math.abs(gap)*(1-Math.exp(-dt*25)));
+    follow(dt);
     const p=chapter(progress);
+    air+=dt*(1-ease((p-.40)/.16));
     spin+=dt*2.35*ease((p-1.66)/.28);
     if(spin>Math.PI)spin-=2*Math.PI;
     update(progress);
@@ -285,6 +298,8 @@
     view={s:stage.s*cam[3]};
     const show=Math.min(ease((p-1.24)/.50),1-ease((p-2.04)/.30));
     if(!palco || !palco.ready)return;
+    // Il cambio di grana svuota la tela: si fa prima di disegnare, mai dopo.
+    if(slow>36 && grain>.55){grain*=.8;slow=0;sizeStage()}
     const d=palco.d;
     if(p>2.38){
       const rise=Math.min(ease((p-2.38)/.46),1-ease((p-3.06)/.34)),[x,y,s]=kingSpot();
@@ -302,7 +317,6 @@
     // Il passo di base distingue uno schermo a 30 fps da una macchina in affanno.
     pace=Math.min(dt,pace*1.004);
     slow=dt>Math.max(.024,pace*1.6)?slow+1:Math.max(0,slow-.5);
-    if(slow>36 && grain>.55){grain*=.8;slow=0;sizeStage()}
   }
 
   const {getCloud,pressClouds,glyphs,chassisCount,count:cloudCount}=riClouds();
@@ -446,7 +460,7 @@
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     const loc={};
-    for(const key of ['box','t','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','recordBox','chapter','realm','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
+    for(const key of ['box','t','air','p','age','dpr','mobile','mode','res','spin','deck','seal','sealAge','recordBox','chapter','realm','band','amount','tilt','hand[0]'])loc[key]=gl.getUniformLocation(program,key);
     const chars=document.createElement('canvas');chars.width=1024;chars.height=64;
     const ctx=chars.getContext('2d');
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=ctx.strokeStyle='#fff';
@@ -594,12 +608,12 @@
       else if(signedAt===null)signedAt=time;
       gl.uniform1f(loc.sealAge,signedAt===null?0:time-signedAt);
       gl.uniform2f(loc.tilt,tx,ty);
-      gl.uniform1f(loc.t,time);
+      gl.uniform1f(loc.t,time);gl.uniform1f(loc.air,air);
       gl.uniform1f(loc.chapter,p);
       gl.uniform1f(loc.realm,(palco?1:0)*kingdom(progress)*(1-ease((p-2.3)/.45)));
       gl.uniform1f(loc.band,band);
       gl.uniform1f(loc.p,p<1?p:Math.max(1,p-1));
-      if(p<.97){
+      if(p<1){
         if(p>.34)buffer(9);
         draw(-1,1,time);draw(9,1,time);
       }else if(p<1.1)draw(8,1,time);
