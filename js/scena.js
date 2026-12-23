@@ -227,7 +227,8 @@
     const titleOut=ease((p-.18)/.16);
     fade(intro,1-titleOut);
     intro.style.translate=pinned ? (portrait.matches?'0 '+(-titleOut*3)+'svh':(-titleOut*3)+'vw 0') : '';
-    const story=ease((p-.81)/.17)*(1-ease((p-1.10)/.30));
+    // Sul telefono il disco attraversa lo spazio del testo: si scrive dopo.
+    const story=(portrait.matches?ease((p-.915)/.08):ease((p-.81)/.17))*(1-ease((p-1.10)/.30));
     fade(record,story);
     fade(disc,story);
     record.style.translate=pinned?((1-story)*-3)+'vw 0':'';
@@ -248,7 +249,8 @@
     const gap=target-progress,far=Math.abs(gap);
     if(!pinned || far<.0004 && Math.abs(velocity)<.02){progress=target;velocity=0;return}
     const flying=progress<1,touring=progress>=2 && progress<=2+stops;
-    const top=flying ? 1.35-.73*ease((progress-.28)/.16)+5*Math.max(0,far-.95)
+    const tall=portrait.matches;
+    const top=flying ? 1.35-(tall?.85:.73)*ease((progress-.28)/.16)-(tall?.16*ease((progress-.66)/.10):0)+5*Math.max(0,far-.95)
       : (touring?3.2:1.95)+6*Math.max(0,far-.45);
     const soft=flying?.15:.10,w=2/soft,x=w*dt,fade=1/(1+x+.48*x*x+.235*x*x*x);
     const reach=top*soft,lead=Math.min(reach,Math.max(-reach,-gap));

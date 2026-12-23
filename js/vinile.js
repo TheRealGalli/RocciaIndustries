@@ -75,6 +75,13 @@ void turntable(){
   glyph=2.+floor(b.y*14.);
   place(machine(q),clamp(deck.z*.00623,1.28,5.),.96*amount*reveal,duo(rgb(a.w)));
 }
+// Sul telefono il disco nasce in basso a sinistra, più grande, passa da destra
+// e sale al suo posto solo alla fine. Rende il centro e la grandezza.
+vec3 journey(float c){
+  float u=smoothstep(.73,.985,c),v=1.-u;
+  vec2 way=res*(v*v*v*vec2(.34,.72)+3.*v*v*u*vec2(.84,.87)+3.*v*u*u*vec2(.79,.32));
+  return vec3(way+u*u*u*recordBox.xy,mix(1.34,1.,u));
+}
 void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   float track=finish.z,depth=finish.w,seed=finish.y;
   float r=length(point.xy);
@@ -84,17 +91,18 @@ void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   float angle=spin+(track<=-3.?.065*sin(t*.78)*(1.-land):.53*sin(t));
   vec3 q=point.xyz;
   float flying=1.-step(1.,chapter),fall=1.,ribbon=1.,phase=1.,near=0.;
+  vec3 hub=vec3(recordBox.xy,1.);
   if(flying>.5){
     // Il volo. Ogni lettera lascia la nebbia, entra nel vortice attorno al
     // disco e scende sul suo posto: prima l'etichetta, poi un solco dopo
     // l'altro fino al bordo. Tutto dipende dallo scroll, nei due versi.
     phase=chapter-.045*seed-.045*clamp(.74-source.x/res.x,0.,1.);
-    ribbon=smoothstep(.43,.65,phase);
-    float start=.555+.30*min(1.,r/.469)+.025*seed;
+    ribbon=smoothstep(.43-.02*mobile,.65-.06*mobile,phase);
+    float start=mix(.555,.515,mobile)+mix(.30,.28,mobile)*min(1.,r/.469)+.025*seed;
     fall=smoothstep(start,start+.105,chapter);
     float sweep=smoothstep(start-.13,start+.105,chapter);
     float home=atan(point.y,point.x);
-    vec2 d=source-recordBox.xy;
+    vec2 d=source-mix(recordBox.xy,res*vec2(.45,.58),mobile);
     float from=atan(d.y,d.x);
     // Si gira sempre nello stesso senso: meno di un giro fino al solco.
     float gap=mod(from-home,2.*pi)-2.*pi;
@@ -104,7 +112,15 @@ void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
     float wave=.68*sin(3.*from+t*.52+seed*2.)+.32*sin(7.*from-t*.71);
     // Il vortice si stringe man mano che i solchi si riempiono.
     float ring=(.485+.16*hash+.042*wave)*(1.-.14*smoothstep(.66,.92,phase));
-    q.xy=mix(ring,r,fall)*vec2(cos(around),sin(around));
+    vec2 reach=vec2(ring);
+    if(mobile>.5){
+      // Le lettere ancora in volo inseguono il disco: la scia riempie lo schermo.
+      hub=journey(chapter-(.03+.10*hash)*(1.-fall));
+      float open=1.-smoothstep(.60,.90,phase);
+      reach*=mix(vec2(1.),res*vec2(.50,.40)/(recordBox.z*hub.z*.565),open);
+      hub.xy=mix(hub.xy,res*vec2(.5,.54),.62*open*(1.-fall));
+    }
+    q.xy=mix(reach,vec2(r),fall)*vec2(cos(around),sin(around));
     q.z+=(1.-fall)*(.10*sin(2.*from+t*.6)+.26*(hash-.4)+.42*near)+.10*sin(pi*fall);
   }
   q.xy=rot(angle+.32*sin(land*pi))*q.xy;
@@ -140,13 +156,11 @@ void vinyl(vec4 point,vec4 finish,vec2 source,float diameter,float alpha){
   vec2 spindle=machine(mounted);
   q.yz=rot(-.26+.09*sin(t*.66)+tilt.y*.27)*q.yz;
   q.xz=rot(.14*cos(t*.64)-tilt.x*.28)*q.xz;
-  vec2 pos=mix(recordBox.xy+q.xy*recordBox.z/(1.-q.z*.29),spindle,land);
+  vec2 pos=mix(hub.xy+q.xy*recordBox.z*hub.z/(1.-q.z*.29),spindle,land);
   pos.y-=deck.z*.159*sin(land*pi);
 
-  size=mix(size,max(1.14,deck.z*.00395),land);
+  size=mix(size*hub.z,max(1.14,deck.z*.00395),land);
   if(flying>.5){
-    // On a portrait screen keep the long climb within the width of the glass.
-    pos+=(vec2(res.x*.5,res.y*.48)-recordBox.xy)*mobile*.13*(1.-fall);
     pos=mix(source,pos,ribbon);
     float light=.30+.55*seed+.15*sin(t*1.35+point.x*19.+point.y*7.);
     vec3 green=mix(vec3(.045,.65,.205),vec3(.35,1.,.51),light*light)*light;
